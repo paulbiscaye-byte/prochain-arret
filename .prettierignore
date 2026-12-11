@@ -1,0 +1,9 @@
+# La conception est rédigée à la main : Prettier ne doit pas y toucher
+*.md
+docs/
+
+# Fichiers générés
+dist/
+data/
+public/data/
+package-lock.json

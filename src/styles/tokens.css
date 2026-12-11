@@ -1,0 +1,32 @@
+/*
+ * Jetons de couleur : repris de docs/maquette.html, décrits dans docs/design.md.
+ * Chaque couleur est définie une seule fois avec light-dark(Jour, Nuit).
+ * data-theme sur <html> force un mode ; sans attribut, on suit le téléphone.
+ */
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#ffffff, #0b1330);
+  --surface: light-dark(#f0f2f8, #152049);
+  --ink: light-dark(#0d1430, #eef1fa);
+  --muted: light-dark(#566080, #a3acc9);
+  --edge: light-dark(#d3d8e6, #2b3768);
+  --sel: light-dark(#16245c, #e9edf9);
+  --selink: light-dark(#ffffff, #0b1330);
+  --ok: light-dark(#11804a, #52d390);
+  --ko: light-dark(#c42034, #ff7480);
+
+  /* Plaque de station et marque : identiques dans les deux thèmes. */
+  --plate: #1a2b66;
+  --plate-top: #22377a;
+  --plate-bottom: #16255a;
+  --plate-ink: #ffffff;
+}
+
+:root[data-theme='jour'] {
+  color-scheme: light;
+}
+
+:root[data-theme='nuit'] {
+  color-scheme: dark;
+}

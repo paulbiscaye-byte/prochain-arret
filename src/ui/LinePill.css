@@ -1,0 +1,18 @@
+.line-pill {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--pill-size);
+  height: var(--pill-size);
+  border-radius: 50%;
+  background: var(--pill-color);
+  color: var(--pill-text);
+  font: 700 calc(var(--pill-size) * 0.52) / 1 var(--font-sign);
+  letter-spacing: -0.02em;
+}
+
+.line-pill small {
+  position: relative;
+  top: -0.35em;
+  font-size: 0.55em;
+}

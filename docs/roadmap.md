@@ -26,7 +26,7 @@ Ordre : T0.0, puis T0.1, puis T0.2. Vercel vient **après** le squelette, car il
   - dépôt relié à GitHub et poussé.
 - **Fini quand** : les docs sont visibles sur GitHub et `node -v` affiche une version LTS.
 
-### [ ] T0.1 · Squelette du projet
+### [x] T0.1 · Squelette du projet
 
 - **À lire** : [architecture.md](architecture.md) (Choix techniques, Arborescence), [design.md](design.md) (Jetons de couleur, Typographie).
 - **Prérequis** : T0.0 faite (`node -v` répond).
@@ -269,3 +269,4 @@ Une ligne par tâche terminée ou par décision prise en cours de route : date, 
 | 2026-12-02 | Conception | Docs et maquette rédigés (Opus). |
 | 2026-12-11 | Conception | Hébergement choisi : Vercel + GitHub (au lieu de Cloudflare Pages). Ajout de T0.0. Constat : ni Node.js ni npm ne sont installés sur le Mac de Paul. |
 | 2026-12-11 | T0.0 | Node v26.15.0 et npm 11.21.3 installés par Paul via nvm (`.nvmrc` = 26). Dépôt git local créé sur `main`, premier commit de la conception. Dépôt GitHub `paulbiscaye-byte/prochain-arret` créé (public) et poussé. GitHub CLI 2.107.0 installé, connexion via `gh auth login` (HTTPS). |
+| 2026-12-11 | T0.1 | Squelette en place : Vite 8, React 19, React Router 8, Vitest 5, ESLint 10, Prettier. **TypeScript 6 et non 7** : `typescript-eslint` ne gère pas encore la version 7. Autres paquets : ceux du lint (`typescript-eslint`, `@eslint/js`, `globals`, plugins React, `eslint-config-prettier`) et les types Node. Zustand, `tsx` et `vite-plugin-pwa` seront ajoutés quand ils serviront. L'écran provisoire a un interrupteur Jour/Nuit non mémorisé. Build visant iOS 16.4, pour que `light-dark()` soit traduit (pas encore essayé sur un vrai iPhone). Quand la maquette et design.md diffèrent, design.md est suivi : `--plate` `#1a2b66` (maquette : `#16245c`) et « bis » en exposant. |

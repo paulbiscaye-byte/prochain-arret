@@ -1,1 +1,22 @@
+# macOS
 .DS_Store
+
+# Node
+node_modules/
+npm-debug.log*
+coverage/
+*.tsbuildinfo
+
+# Production
+dist/
+
+# Données téléchargées (régénérables avec data:build)
+data/raw/
+
+# Vercel
+.vercel
+
+# Secrets et réglages locaux
+.env
+.env.*
+.claude/settings.local.json

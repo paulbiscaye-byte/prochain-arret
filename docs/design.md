@@ -40,7 +40,7 @@ Le reste est blanc, bleu nuit et gris bleuté, pour que les couleurs des lignes 
 | `--ko` | `#c42034` | `#ff7480` | Faux, oublié |
 | `--plate` | `#1a2b66` | identique | Plaque de station, bandeaux de marque |
 
-La plaque utilise un dégradé vertical très léger, de `#22377a` à `#16255a`, pour l'effet émaillé.
+La plaque utilise un dégradé vertical très léger, de `#22377a` à `#16255a`, pour l'effet émaillé. Dans `tokens.css`, ces deux couleurs sont `--plate-top` et `--plate-bottom`, et le blanc du filet et des lettres est `--plate-ink`.
 
 ### Couleurs des lignes
 
