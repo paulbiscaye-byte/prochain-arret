@@ -45,7 +45,7 @@ Ordre : T0.0, puis T0.1, puis T0.2. Vercel vient **après** le squelette, car il
   - `npm test` et `npm run lint` passent ;
   - commit poussé sur GitHub.
 
-### [ ] T0.2 · Mise en ligne sur Vercel (avec Paul)
+### [x] T0.2 · Mise en ligne sur Vercel (avec Paul)
 
 - **À lire** : [architecture.md](architecture.md) (Déploiement, Hors ligne).
 - **Ce que fait Paul** : se connecter sur vercel.com avec GitHub, importer le dépôt `prochain-arret` et lancer le premier déploiement, en suivant les étapes 2 et 4 de la section Déploiement.
@@ -75,7 +75,8 @@ Ordre : T0.0, puis T0.1, puis T0.2. Vercel vient **après** le squelette, car il
 - **Fini quand** :
   - 16 lignes de métro, avec les bonnes couleurs ;
   - pour chaque ligne, le nombre de stations correspond au tableau de donnees.md ;
-  - aucun nom ne contient de caractère invisible.
+  - aucun nom ne contient de caractère invisible ;
+  - sur le site en ligne, `/data/network.json` renvoie bien le JSON, pas `index.html` (vérification reportée de T0.2).
 
 ### [ ] T1.2 · Ordre, embranchements, terminus
 
@@ -271,3 +272,4 @@ Une ligne par tâche terminée ou par décision prise en cours de route : date, 
 | 2026-12-11 | T0.0 | Node v26.15.0 et npm 11.21.3 installés par Paul via nvm (`.nvmrc` = 26). Dépôt git local créé sur `main`, premier commit de la conception. Dépôt GitHub `paulbiscaye-byte/prochain-arret` créé (public) et poussé. GitHub CLI 2.107.0 installé, connexion via `gh auth login` (HTTPS). |
 | 2026-12-11 | T0.1 | Squelette en place : Vite 8, React 19, React Router 8, Vitest 5, ESLint 10, Prettier. **TypeScript 6 et non 7** : `typescript-eslint` ne gère pas encore la version 7. Autres paquets : ceux du lint (`typescript-eslint`, `@eslint/js`, `globals`, plugins React, `eslint-config-prettier`) et les types Node. Zustand, `tsx` et `vite-plugin-pwa` seront ajoutés quand ils serviront. L'écran provisoire a un interrupteur Jour/Nuit non mémorisé. Build visant iOS 16.4, pour que `light-dark()` soit traduit (pas encore essayé sur un vrai iPhone). Quand la maquette et design.md diffèrent, design.md est suivi : `--plate` `#1a2b66` (maquette : `#16245c`) et « bis » en exposant. |
 | 2026-12-11 | T0.2 (code) | Ajout de `vercel.json`, de `vite-plugin-pwa` 2.0 et des icônes, dessinées par `scripts/build-icons.ts` (sans nouvelle dépendance). Pas de rechargement automatique ni de bandeau pour l'instant : une nouvelle version s'applique après fermeture complète de l'appli (bandeau en T3.4). Installation et hors ligne vérifiés sur le Mac dans Chrome, serveur éteint (le navigateur intégré à l'appli Claude refuse les service workers). `npm audit` signale 4 alertes modérées dans `workbox-build`, un outil de build absent du site livré : pas de correction forcée. **Reste, avec Paul** : Vercel et essais sur téléphones. `/data/network.json` n'existe pas encore : vérifier en T1.1 qu'il est servi tel quel. |
+| 2026-12-11 | T0.2 | Site en ligne : https://prochain-arret-theta.vercel.app (projet Vercel importé par Paul, offre Hobby). Vérifié : adresse profonde, en-têtes de cache, hors ligne, adresse d'aperçu pour une branche (branche d'essai supprimée ensuite). Essais de Paul sur iPhone et Android : écran d'accueil, plein écran, mode avion. Les adresses d'aperçu demandent une connexion à Vercel (protection par défaut, laissée en place). |

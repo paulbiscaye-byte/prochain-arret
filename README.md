@@ -2,6 +2,8 @@
 
 Jeu web mobile (PWA) pour apprendre le réseau de transport parisien : stations, lignes, terminus, correspondances. Projet personnel, sans publicité ni monétisation.
 
+En ligne : https://prochain-arret-theta.vercel.app
+
 La conception est dans [`docs/`](docs/) et fait foi. L'avancement est dans [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Démarrer

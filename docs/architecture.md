@@ -174,7 +174,7 @@ interface Persisted {
    }
    ```
 
-4. **Adresse** : `prochain-arret.vercel.app`, ou proche si le nom est pris. Elle est gratuite. Un domaine à soi reste optionnel (environ 10 € par an), à brancher dans Vercel.
+4. **Adresse** : `prochain-arret-theta.vercel.app` (le nom `prochain-arret` seul était pris). Elle est gratuite. Un domaine à soi reste optionnel (environ 10 € par an), à brancher dans Vercel.
 5. **Déploiements** :
    - chaque push sur `main` met le site en production ;
    - chaque autre branche reçoit sa propre adresse d'aperçu, pratique pour tester sur téléphone avant de fusionner.
