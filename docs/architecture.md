@@ -32,11 +32,12 @@
 │  ├─ overrides/              corrections manuelles (voir donnees.md)
 │  └─ rapport.md              généré par data:build
 ├─ scripts/
+│  ├─ build-icons.ts          dessine les icônes (npm run icons:build)
 │  ├─ build-network.ts
 │  └─ check-network.ts
 ├─ public/
 │  ├─ data/network.json       généré, versionné
-│  └─ icons/
+│  └─ icons/                  générées, versionnées
 ├─ src/
 │  ├─ main.tsx · App.tsx · routes.tsx
 │  ├─ domain/                 logique pure, sans React, entièrement testée

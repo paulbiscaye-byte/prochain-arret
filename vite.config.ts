@@ -1,8 +1,47 @@
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    VitePWA({
+      // Jamais de rechargement automatique (docs/architecture.md, Hors ligne) : une nouvelle
+      // version prend le relais une fois l'appli fermée. Le bandeau arrive en T3.4.
+      registerType: 'prompt',
+      // Les icônes sont déjà prises par globPatterns : sinon elles seraient listées deux fois.
+      includeManifestIcons: false,
+      manifest: {
+        id: '/',
+        name: 'Prochain arrêt',
+        short_name: 'Prochain arrêt',
+        description: 'Un jeu pour apprendre le réseau de transport parisien.',
+        lang: 'fr',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#ffffff',
+        theme_color: '#1a2b66',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icons/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        // Tout ce qu'il faut hors ligne ; `json` couvre data/network.json quand il existera.
+        // Les polices .woff, pour de très vieux navigateurs, sont inutiles ici.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
+        navigateFallbackDenylist: [/^\/data\//],
+      },
+    }),
+  ],
   build: {
     // Navigateurs visés (docs/architecture.md) : Safari iOS 16.4 et plus.
     // Cette cible fait aussi traduire light-dark() au moment du build.
