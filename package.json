@@ -11,7 +11,7 @@
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "data:build": "echo \"data:build : à écrire en T1.1\"",
+    "data:build": "node scripts/build-network.ts",
     "data:check": "echo \"data:check : à écrire en T1.3\"",
     "icons:build": "node scripts/build-icons.ts"
   },

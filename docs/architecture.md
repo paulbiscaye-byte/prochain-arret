@@ -13,7 +13,7 @@
 | PWA | `vite-plugin-pwa` (Workbox) | Installation sur l'écran d'accueil et fonctionnement hors ligne. |
 | Polices | `@fontsource/barlow` et `@fontsource/barlow-semi-condensed` | Servies avec l'appli, donc disponibles hors ligne. |
 | Tests | Vitest pour la logique ; Playwright pour un parcours de bout en bout sur un écran mobile (phase 3) | La logique du jeu est la partie critique. |
-| Scripts de données | `tsx` (TypeScript exécuté par Node) | Mêmes types que l'appli. |
+| Scripts de données | TypeScript exécuté directement par Node, sans outil en plus | Mêmes types que l'appli. |
 | Code source | Git, dépôt GitHub privé | Historique, sauvegarde, et source des déploiements. |
 | Hébergement | Vercel, offre Hobby (gratuite pour un usage personnel non commercial), reliée au dépôt GitHub | Déploiement à chaque push, une adresse d'aperçu par branche, adresse `*.vercel.app` gratuite. Vite est reconnu automatiquement. |
 | Classement (phase 6) | Supabase, offre gratuite | Postgres et API sans serveur à écrire. |
@@ -34,6 +34,7 @@
 ├─ scripts/
 │  ├─ build-icons.ts          dessine les icônes (npm run icons:build)
 │  ├─ build-network.ts
+│  ├─ names.ts              nettoyage des noms de station et identifiants (testé)
 │  └─ check-network.ts
 ├─ public/
 │  ├─ data/network.json       généré, versionné

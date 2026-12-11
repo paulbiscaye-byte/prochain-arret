@@ -49,6 +49,8 @@ Configuration dans `data/overrides/config.json` :
 }
 ```
 
+**Jusqu’à T5.1**, `modes` ne contient que `"metro": "base"` : `network.json` n’a que le métro. T5.1 ajoute `rer` et `tram`, comme ci-dessus.
+
 - **Base (réglage « Métro »)** : les lignes de métro au statut `active`. Le 2026-12-02, cela donne 1 à 14, 3bis et 7bis.
 - **Étendu (réglage « + RER et tram »)** : on ajoute le RER A à E et les trams T1 à T14.
 - On exclut l'Orlyval, le CDG VAL, le câble C1, les Transilien et les TER.
@@ -98,7 +100,7 @@ interface Station {
 - 7bis : Place des Fêtes n'est desservie que vers Pré-Saint-Gervais, et Danube que vers Louis Blanc.
 - 10 (boucle d'Auteuil) : Église d'Auteuil, Michel-Ange – Auteuil et Porte d'Auteuil vers Boulogne ; Michel-Ange – Molitor, Chardon-Lagache et Mirabeau vers Gare d'Austerlitz.
 
-**Identifiants stables.** Le slug d'une station est dérivé du nom normalisé et ne doit plus changer, car la progression des joueurs y est attachée. En cas de renommage, on ajoute l'ancien slug dans `data/overrides/slugs.json` pour migrer la progression.
+**Identifiants stables.** Le slug d'une station est dérivé du nom normalisé, **avant** `noms.json` (corriger un nom d'affichage ne change donc pas le slug), et ne doit plus changer, car la progression des joueurs y est attachée. En cas de renommage, on ajoute l'ancien slug dans `data/overrides/slugs.json` pour migrer la progression.
 
 ## Le script de construction
 
@@ -109,7 +111,8 @@ interface Station {
 3. **Stations** :
    - regrouper les lignes de `emplacement-des-gares-idf` par `id_ref_zdc`, pour les modes retenus ;
    - une zone = une station, avec `lineIds` = ses lignes ;
-   - normaliser les noms et appliquer `noms.json`.
+   - normaliser les noms (NFC, caractères invisibles retirés, apostrophe ’, « - » et « – » espacés écrits « – ») et appliquer `noms.json` ;
+   - si les lignes d’une zone n’écrivent pas le nom pareil, garder le plus fréquent, en lisant d’abord celles du métro (ajouter le RER ne renomme donc aucune station).
 4. **Ordre et embranchements** :
    - **Méthode principale (GTFS)** : pour chaque ligne (route GTFS reliée à `id_line`), extraire les séquences d'arrêts distinctes de tous les trajets, au niveau de la station parente.
      - Rattacher chaque arrêt GTFS à une zone par identifiant si possible, sinon par nom normalisé et distance inférieure à 300 m. Un arrêt non rattaché fait **échouer** le build.
@@ -160,7 +163,7 @@ Nombre de stations par ligne dans `emplacement-des-gares-idf` (2026-10) : 1 : 25
 | Fichier | Contenu |
 |---|---|
 | `config.json` | Lignes incluses (voir plus haut) |
-| `noms.json` | `{ "slug": "Nom d'affichage" }` quand le nom normalisé ne convient pas |
+| `noms.json` | `{ "slug": "Nom d'affichage" }` quand le nom normalisé ne convient pas. Sert surtout aux noms composés qu'IDFM écrit avec un trait d'union collé ou sans séparateur (« Marcadet-Poissonniers » donne « Marcadet – Poissonniers ») |
 | `alias.json` | `{ "slug": ["alias", …] }` : surnoms courants (« montparnasse », « cdg etoile ») |
 | `couloirs.json` | Paires de stations reliées par un couloir |
 | `anciens-terminus.json` | `{ "M11": [{ "station": "mairie-des-lilas", "jusqua": 2024 }] }` : leurres et anecdotes de Q1 |

@@ -35,12 +35,12 @@ Puis ouvrir http://localhost:5173.
 | `npm run build`       | vérifie les types et construit le site dans `dist/`     |
 | `npm run preview`     | sert le contenu de `dist/` en local                     |
 | `npm run icons:build` | redessine les icônes dans `public/icons/`               |
-| `npm run data:build`  | régénérera les données du réseau (à partir de T1.1)     |
+| `npm run data:build`  | régénère les données du réseau                          |
 | `npm run data:check`  | vérifiera les données du réseau (à partir de T1.3)      |
 
 ## Licences et crédits
 
-- **Données** : Île-de-France Mobilités (référentiel des lignes sous licence ODbL, gares et tracés sous Licence Ouverte 2.0, horaires GTFS sous Licence Mobilité). La future base `public/data/network.json`, dérivée du référentiel, sera elle aussi sous **ODbL**.
+- **Données** : Île-de-France Mobilités (référentiel des lignes sous licence ODbL, gares et tracés sous Licence Ouverte 2.0, horaires GTFS sous Licence Mobilité). La base `public/data/network.json`, dérivée du référentiel, est elle aussi sous **ODbL**.
 - **Polices** : Barlow et Barlow Semi Condensed, sous [SIL Open Font License 1.1](https://openfontlicense.org), distribuées par [Fontsource](https://fontsource.org).
 - **Code** : aucune licence de réutilisation n'est accordée pour l'instant.
 

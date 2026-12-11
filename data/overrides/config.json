@@ -1,0 +1,6 @@
+{
+  "modes": { "metro": "base" },
+  "inclureProchainementActives": false,
+  "lignesForcees": [],
+  "lignesExclues": []
+}

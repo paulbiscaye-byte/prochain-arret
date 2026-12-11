@@ -65,7 +65,7 @@ Ordre : T0.0, puis T0.1, puis T0.2. Vercel vient **après** le squelette, car il
 
 ## Phase 1 · Données du métro
 
-### [ ] T1.1 · Lignes et stations
+### [x] T1.1 · Lignes et stations
 
 - **À lire** : [donnees.md](donnees.md) en entier.
 - **Livrables** :
@@ -220,7 +220,7 @@ Ordre : T0.0, puis T0.1, puis T0.2. Vercel vient **après** le squelette, car il
 
 ### [ ] T5.1 · Données étendues
 
-- **Livrables** : RER A à E et trams dans `network.json`, avec les branches multiples du RER. Vérités ajoutées au fur et à mesure.
+- **Livrables** : RER A à E et trams dans `network.json` (`"rer"` et `"tram"` à ajouter dans `config.json`), avec les branches multiples du RER. Vérités ajoutées au fur et à mesure.
 - **Fini quand** : `data:check` passe et le rapport des branches du RER est relu par Paul.
 
 ### [ ] T5.2 · Interface étendue
@@ -273,3 +273,4 @@ Une ligne par tâche terminée ou par décision prise en cours de route : date, 
 | 2026-12-11 | T0.1 | Squelette en place : Vite 8, React 19, React Router 8, Vitest 5, ESLint 10, Prettier. **TypeScript 6 et non 7** : `typescript-eslint` ne gère pas encore la version 7. Autres paquets : ceux du lint (`typescript-eslint`, `@eslint/js`, `globals`, plugins React, `eslint-config-prettier`) et les types Node. Zustand, `tsx` et `vite-plugin-pwa` seront ajoutés quand ils serviront. L'écran provisoire a un interrupteur Jour/Nuit non mémorisé. Build visant iOS 16.4, pour que `light-dark()` soit traduit (pas encore essayé sur un vrai iPhone). Quand la maquette et design.md diffèrent, design.md est suivi : `--plate` `#1a2b66` (maquette : `#16245c`) et « bis » en exposant. |
 | 2026-12-11 | T0.2 (code) | Ajout de `vercel.json`, de `vite-plugin-pwa` 2.0 et des icônes, dessinées par `scripts/build-icons.ts` (sans nouvelle dépendance). Pas de rechargement automatique ni de bandeau pour l'instant : une nouvelle version s'applique après fermeture complète de l'appli (bandeau en T3.4). Installation et hors ligne vérifiés sur le Mac dans Chrome, serveur éteint (le navigateur intégré à l'appli Claude refuse les service workers). `npm audit` signale 4 alertes modérées dans `workbox-build`, un outil de build absent du site livré : pas de correction forcée. **Reste, avec Paul** : Vercel et essais sur téléphones. `/data/network.json` n'existe pas encore : vérifier en T1.1 qu'il est servi tel quel. |
 | 2026-12-11 | T0.2 | Site en ligne : https://prochain-arret-theta.vercel.app (projet Vercel importé par Paul, offre Hobby). Vérifié : adresse profonde, en-têtes de cache, hors ligne, adresse d'aperçu pour une branche (branche d'essai supprimée ensuite). Essais de Paul sur iPhone et Android : écran d'accueil, plein écran, mode avion. Les adresses d'aperçu demandent une connexion à Vercel (protection par défaut, laissée en place). |
+| 2026-12-11 | T1.1 | `data:build` écrit un `network.json` provisoire : 16 lignes, 321 stations, comptes par ligne conformes à donnees.md, sans ordre ni terminus. Écarts, docs mis à jour : `config.json` ne contient que le métro (RER et tram en T5.1) ; scripts exécutés par Node seul, sans `tsx` (aucune dépendance ajoutée). `noms.json` créé (39 noms composés ou à trait d’union) : **à relire par Paul**, en particulier « Pereire – Levallois ». La ligne 18 est encore « prochainement active » dans le référentiel au 2026-12-11. |
