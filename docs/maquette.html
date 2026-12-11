@@ -1,0 +1,403 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Maquette Prochain arrêt</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday : un jeu pour apprendre, aimable et précis comme la signalétique du métro
+   IDEA la signalétique parisienne : plaques émaillées, pastilles de ligne, plan de ligne au-dessus des portes
+   PICTURE quatre écrans du jeu dessinés comme l'appli finie
+   COLOUR bleu plaque #16245c, blanc, et les couleurs officielles des lignes comme seules couleurs vives
+   TYPE Barlow Semi Condensed 700 (signalétique) + Barlow (texte)
+   LAYOUT bandeau titre bleu nuit, rangée de 4 téléphones annotés, éléments de base en dessous */
+:root{color-scheme:light;--page:light-dark(#e6e9f2,#050916);--bg:light-dark(#ffffff,#0b1330);--surface:light-dark(#f0f2f8,#152049);--ink:light-dark(#0d1430,#eef1fa);--muted:light-dark(#566080,#a3acc9);--edge:light-dark(#d3d8e6,#2b3768);--frame:light-dark(#0b1024,#323d6b);--plate:#16245c;--ok:light-dark(#11804a,#52d390);--ko:light-dark(#c42034,#ff7480);--sel:light-dark(#16245c,#e9edf9);--selink:light-dark(#ffffff,#0b1330);--kb:light-dark(#d1d5df,#1b2448);--key:light-dark(#ffffff,#38436f)}
+:root.nuit{color-scheme:dark}
+.theme{display:inline-grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,.14);border-radius:12px;padding:3px;margin-top:18px}
+.theme button{all:unset;cursor:pointer;min-width:72px;padding:8px 18px;border-radius:9px;color:#fff;font:600 16px 'Barlow Semi Condensed',sans-serif;text-align:center}
+.theme button[aria-pressed=true]{background:#fff;color:#16245c}
+.theme button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.slots{display:flex;flex-direction:column;gap:8px}
+.slot{min-height:42px;border:1.5px dashed var(--edge);border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 14px;font:600 17px 'Barlow Semi Condensed',sans-serif;color:var(--muted)}
+.slot.ok{border-style:solid;border-color:var(--ok);color:var(--ink);background:color-mix(in srgb,var(--ok) 10%,var(--bg))}
+.slot.ok::after{content:'✓';margin-left:auto;color:var(--ok);font-weight:700}
+.warn{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ko) 10%,var(--bg));font-size:15px;line-height:1.35}
+.warn b{color:var(--ko)}
+.warn small{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:4px}
+.warn u{text-decoration:none;font-weight:600;color:var(--ink)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.gut{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{background:var(--plate);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 40px);padding-bottom:36px}
+.top .in{max-width:1560px;margin:0 auto;display:flex;flex-wrap:wrap;gap:20px 48px;align-items:flex-end;justify-content:space-between}
+.top h1{margin:0;font:700 clamp(36px,5vw,52px)/1.05 'Barlow Semi Condensed',sans-serif;letter-spacing:-.02em}
+.top p{margin:10px 0 0;max-width:60ch;color:#cdd5f0}
+.top .lines{display:flex;flex-wrap:wrap;gap:6px;max-width:420px}
+.pa{display:inline-grid;place-items:center;flex:none;width:var(--s);height:var(--s);border-radius:50%;background:var(--c);color:var(--t);font:700 calc(var(--s)*.52)/1 'Barlow Semi Condensed',sans-serif;letter-spacing:-.02em}
+.pa small{font-size:.55em}
+.pa.rer{border-radius:24%}
+.pa.tram{width:auto;min-width:var(--s);padding:0 .5em;border-radius:999px;font-size:calc(var(--s)*.46)}
+.shots{max-width:1560px;margin:0 auto;padding-block:40px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:48px 28px;justify-items:center}
+.shot{width:100%;max-width:360px;display:flex;flex-direction:column;gap:16px}
+.phone{height:740px;border:9px solid var(--frame);border-radius:46px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+.status{flex:none;height:34px;display:flex;align-items:center;justify-content:space-between;padding:4px 24px 0;font:600 14px Barlow,sans-serif}
+.status i{font-style:normal;font-size:13px}
+.scr{flex:1;display:flex;flex-direction:column;padding:6px 16px 16px;gap:14px;overflow:hidden}
+.note h2{margin:0;font:700 22px/1.1 'Barlow Semi Condensed',sans-serif}
+.note ul{margin:8px 0 0;padding-left:18px;color:var(--muted)}
+.note li{margin-top:4px}
+.sc{font-family:'Barlow Semi Condensed',sans-serif}
+.appbar{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font:700 24px/1 'Barlow Semi Condensed',sans-serif;letter-spacing:-.01em}
+.streak{font:600 14px Barlow,sans-serif;color:var(--muted)}
+.card{background:var(--surface);border-radius:18px;padding:14px}
+.kn{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.big{font:700 44px/1 'Barlow Semi Condensed',sans-serif;letter-spacing:-.02em}
+.kn span{color:var(--muted);font-size:14px;text-align:right}
+.map{display:grid;gap:3px;margin-top:12px}
+.row{display:grid;grid-template-columns:repeat(38,1fr);gap:2px}
+.row b{aspect-ratio:1;border-radius:50%;background:var(--edge)}
+.row b.on{background:var(--c)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border-radius:12px;padding:3px}
+.seg span{text-align:center;padding:7px 0;border-radius:9px;font:600 15px 'Barlow Semi Condensed',sans-serif;color:var(--muted)}
+.seg .on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.games{display:flex;flex-direction:column;gap:8px}
+.game{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:6px 10px 6px 6px;border:1px solid var(--edge);border-radius:14px}
+.ic{width:44px;height:44px;border-radius:12px;background:var(--surface);display:grid;place-items:center}
+.game b{display:block;font:700 18px/1.1 'Barlow Semi Condensed',sans-serif}
+.game small{display:block;font-size:13px;color:var(--muted);line-height:1.3}
+.lvl{font:600 13px Barlow,sans-serif;padding:2px 8px;border-radius:99px;border:1px solid var(--edge);color:var(--muted);white-space:nowrap}
+.qbar{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:12px}
+.x{font:500 22px/1 Barlow,sans-serif;color:var(--muted)}
+.prog{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.prog i{height:6px;border-radius:3px;background:var(--edge)}
+.prog .g{background:var(--ok)}.prog .r{background:var(--ko)}.prog .c{background:var(--ink)}
+.pts{font:700 16px 'Barlow Semi Condensed',sans-serif;white-space:nowrap}
+.qhead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding-top:6px}
+.qhead h3{margin:0;font:700 28px/1.1 'Barlow Semi Condensed',sans-serif;letter-spacing:-.01em}
+.qhead p{margin:0;color:var(--muted);font-size:15px;line-height:1.35}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:0 14px;border:1.5px solid var(--edge);border-radius:12px;font:600 17px/1.15 'Barlow Semi Condensed',sans-serif}
+.opt.on{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.cta{margin-top:auto;display:grid;place-items:center;width:100%;min-height:52px;border-radius:14px;background:var(--sel);color:var(--selink);font:700 18px 'Barlow Semi Condensed',sans-serif}
+.cta.dim{opacity:.45}
+.plaque{align-self:stretch;text-align:center;background:linear-gradient(180deg,#22377a,#1a2b66 60%,#16255a);color:#fff;border-radius:12px;padding:15px 20px 14px;outline:2.5px solid #fff;outline-offset:-7px;box-shadow:0 2px 0 rgba(10,16,40,.25),0 6px 14px -8px rgba(10,16,40,.5);font:500 32px/1.05 'Barlow Semi Condensed',sans-serif;letter-spacing:.01em}
+.ask{margin:0;text-align:center;font:700 24px/1.1 'Barlow Semi Condensed',sans-serif}
+.g16{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;justify-items:center}
+.cell{position:relative}
+.cell.off .pa{opacity:.2;filter:grayscale(.5)}
+.cell.wrong .pa{opacity:.4}
+.cell.miss .pa{outline:3px dashed var(--ko);outline-offset:3px}
+.badge{position:absolute;top:-5px;right:-5px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 Barlow,sans-serif;font-style:normal;color:var(--bg);border:2px solid var(--bg)}
+.badge.ok{background:var(--ok)}.badge.ko{background:var(--ko)}
+.fb{margin-top:auto;background:var(--surface);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.fb strong{font:700 21px/1.1 'Barlow Semi Condensed',sans-serif}
+.fb p{margin:0;font-size:15px;line-height:1.4}
+.fb .cta{margin-top:0}
+.lhead{display:flex;align-items:center;gap:10px}
+.lhead b{font:700 22px 'Barlow Semi Condensed',sans-serif}
+.cnt{margin-left:auto;text-align:right;font:700 20px/1 'Barlow Semi Condensed',sans-serif}
+.cnt small{display:block;font:500 13px Barlow,sans-serif;color:var(--muted);margin-top:3px}
+.diag{--c:#ff82b4;font:500 15px/1.15 'Barlow Semi Condensed',sans-serif}
+.more{position:relative;height:24px;padding-left:34px;color:var(--muted);font:500 13px/24px Barlow,sans-serif}
+.more::before{content:'';position:absolute;left:11px;top:0;bottom:0;width:6px;background:repeating-linear-gradient(var(--c) 0 4px,transparent 4px 8px)}
+.st{list-style:none;margin:0;padding:0}
+.st li{position:relative;min-height:26px;padding:4px 6px 4px 34px;display:flex;align-items:center;gap:6px}
+.st li::before{content:'';position:absolute;left:11px;top:0;bottom:0;width:6px;background:var(--c)}
+.st li::after{content:'';position:absolute;left:7px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--bg);border:3px solid var(--c)}
+.st li.t::before{bottom:50%}
+.st li.t::after{left:5px;width:18px;height:18px;margin-top:-9px;border-color:var(--ink)}
+.st li.new{background:color-mix(in srgb,var(--c) 24%,transparent);border-radius:8px}
+.st li em{margin-left:auto;font:600 13px Barlow,sans-serif;font-style:normal;color:var(--ok);white-space:nowrap}
+.gap{display:block;height:12px;border-radius:6px;background:var(--surface);border:1px dashed var(--edge)}
+.fork{position:relative;height:20px}
+.fork::before{content:'';position:absolute;left:11px;top:0;bottom:0;width:6px;background:var(--c)}
+.fork::after{content:'';position:absolute;left:11px;top:0;width:calc(50% + 6px);height:20px;border:6px solid var(--c);border-left:0;border-bottom:0;border-top-right-radius:14px}
+.br{display:grid;grid-template-columns:1fr 1fr;font-size:14px}
+.field{display:flex;align-items:center;gap:2px;height:48px;border:2px solid var(--sel);border-radius:12px;padding:0 14px;font:500 18px Barlow,sans-serif;margin-top:auto}
+.caret{width:2px;height:22px;background:var(--ink);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.caret{animation:none}}
+.kb{margin:0 -16px -16px;background:var(--kb);padding:8px 4px 12px;display:flex;flex-direction:column;gap:8px}
+.kr{display:flex;gap:5px;justify-content:center}
+.kr span{flex:1;max-width:31px;height:40px;border-radius:6px;background:var(--key);display:grid;place-items:center;font:500 17px Barlow,sans-serif;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.kr .w{max-width:none;flex:1.5;font-size:14px}
+.kr .sp{max-width:none;flex:5;font-size:14px}
+.sect{max-width:1560px;margin:0 auto}
+.sect h2{margin:0;font:700 clamp(28px,3vw,36px)/1.1 'Barlow Semi Condensed',sans-serif;letter-spacing:-.02em}
+.base{max-width:1560px;margin:0 auto;padding-block:16px 64px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
+.panel{background:var(--bg);border:1px solid var(--edge);border-radius:18px;padding:20px}
+.panel h3{margin:0 0 4px;font:700 22px 'Barlow Semi Condensed',sans-serif}
+.panel p{margin:0 0 14px;color:var(--muted);font-size:15px}
+.set{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.plates{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.plates .plaque{align-self:flex-start;font-size:26px;padding:13px 24px 12px}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 14px;margin-bottom:16px}
+.sw div{display:flex;align-items:center;gap:10px;font-size:14px}
+.sw i{width:28px;height:28px;border-radius:8px;border:1px solid var(--edge);flex:none}
+.spec{border-top:1px solid var(--edge);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.spec .d{font:700 26px/1.1 'Barlow Semi Condensed',sans-serif;letter-spacing:-.01em}
+.spec span{color:var(--muted);font-size:13px}
+</style>
+
+<header class="top gut">
+  <div class="in">
+    <div>
+      <h1>Prochain arrêt, maquette V1</h1>
+      <p>Les écrans clés du jeu, dessinés à taille réelle de téléphone. C'est la référence visuelle pour le développement ; les scores et la progression affichés sont des exemples. Le mode jour est le mode par défaut, le mode nuit est une option.</p>
+      <div class="theme" role="group" aria-label="Thème des écrans"><button type="button" id="tJour" aria-pressed="true">Jour</button><button type="button" id="tNuit" aria-pressed="false">Nuit</button></div>
+    </div>
+    <div class="lines" id="toplines" aria-label="Les 16 lignes de métro"></div>
+  </div>
+</header>
+
+<main>
+<section class="shots gut">
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><i>4G · 87 %</i></div>
+      <div class="scr">
+        <div class="appbar">
+          <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="15" fill="#16245c"/><circle cx="15" cy="15" r="12" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M9.5 15h10m-4.5-4.5 4.5 4.5-4.5 4.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Prochain arrêt</div>
+          <span class="streak">Série : 5 jours</span>
+        </div>
+        <div class="card">
+          <div class="kn"><div><div class="big" id="pct">48 %</div><div class="sc" style="font-weight:600">du métro maîtrisé</div></div><span>Une rangée par ligne,<br>un point par station</span></div>
+          <div class="map" id="map"></div>
+        </div>
+        <div class="seg"><span class="on">Métro</span><span>+ RER et tram</span></div>
+        <div class="games">
+          <div class="game"><div class="ic"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M6 15h18" stroke="#ff82b4" stroke-width="6" stroke-linecap="round"/><circle cx="6" cy="15" r="4.5" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2.5"/><circle cx="24" cy="15" r="4.5" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2.5"/></svg></div><div><b>Terminus</b><small>Les deux bouts de chaque ligne</small></div><span class="lvl">Débutant</span></div>
+          <div class="game"><div class="ic"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="11" cy="11" r="7.5" fill="#6e6e00"/><circle cx="19" cy="11" r="7.5" fill="#ff5a00"/><circle cx="15" cy="19" r="7.5" fill="#d2d200"/></svg></div><div><b>Correspondances</b><small>Quelles lignes à quelle station</small></div><span class="lvl">Moyen</span></div>
+          <div class="game"><div class="ic"><span data-pa="7:30"></span></div><div><b>Focus ligne</b><small>10 questions sur ta ligne</small></div><span class="lvl">Moyen</span></div>
+          <div class="game"><div class="ic"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="17" r="9.5" fill="none" style="stroke:var(--ink)" stroke-width="2.5"/><path d="M15 17V11.5M12 4.5h6" style="stroke:var(--ink)" stroke-width="2.5" stroke-linecap="round"/><path d="M15 17l4 3" stroke="#ff5a00" stroke-width="2.5" stroke-linecap="round"/></svg></div><div><b>Quiz express</b><small>Un peu de tout, en une minute</small></div><span class="lvl">Mixte</span></div>
+          <div class="game"><div class="ic"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3v24" stroke="#a0006e" stroke-width="6" stroke-linecap="round"/><circle cx="15" cy="7" r="3" fill="#fff"/><circle cx="15" cy="13" r="3" fill="#fff"/><circle cx="15" cy="19" r="3" fill="#fff"/><circle cx="15" cy="25" r="3" fill="#fff"/></svg></div><div><b>La ligne</b><small>Cite toutes les stations</small></div><span class="lvl">Expert</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="note">
+      <h2>1. Accueil</h2>
+      <ul>
+        <li>La carte de progression : chaque point se colore quand la station est maîtrisée.</li>
+        <li>Les jeux sont rangés du plus facile au plus dur.</li>
+        <li>Le choix Métro ou + RER et tram s'applique à tous les jeux.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><i>4G · 87 %</i></div>
+      <div class="scr">
+        <div class="qbar"><span class="x">✕</span><div class="prog"><i class="g"></i><i class="g"></i><i class="r"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="pts">2 pts</span></div>
+        <div class="qhead">
+          <span data-pa="7:76"></span>
+          <h3>Quels sont les terminus de la ligne 7 ?</h3>
+          <p>3 terminus à trouver : la ligne se sépare en deux après Maison Blanche.</p>
+        </div>
+        <div class="opts">
+          <div class="opt on">La Courneuve – 8 Mai 1945<span>✓</span></div>
+          <div class="opt">Mairie des Lilas</div>
+          <div class="opt on">Villejuif – Louis Aragon<span>✓</span></div>
+          <div class="opt">Porte de la Villette</div>
+          <div class="opt">Mairie d'Ivry</div>
+          <div class="opt">Pont de Sèvres</div>
+        </div>
+        <div class="cta dim">Valider · 2 sur 3</div>
+      </div>
+    </div>
+    <div class="note">
+      <h2>2. Terminus, en cours</h2>
+      <ul>
+        <li>On touche, on ne tape pas : jouable d'une main dans la rame.</li>
+        <li>Le nombre de terminus à trouver est annoncé, et le bouton ne s'active qu'une fois le compte atteint.</li>
+        <li>Les pièges sont des stations de la même ligne ou d'anciens terminus.</li>
+        <li>Mode « Choix » : réglable au lancement de la partie.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><i>4G · 87 %</i></div>
+      <div class="scr">
+        <div class="qbar"><span class="x">✕</span><div class="prog"><i class="g"></i><i class="g"></i><i class="r"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="pts">2 pts</span></div>
+        <div class="qhead">
+          <span data-pa="7:52"></span>
+          <h3>Quels sont les terminus de la ligne 7 ?</h3>
+        </div>
+        <div class="slots">
+          <div class="slot ok">Mairie d'Ivry</div>
+          <div class="slot">Terminus 2</div>
+          <div class="slot">Terminus 3</div>
+        </div>
+        <p class="warn"><b>Pas un terminus :</b> Porte de la Villette est bien sur la 7, mais pas au bout.<small><span>1 erreur · à la 2e, la question s'arrête</span><u>Passer</u></small></p>
+        <div class="field">la courn<span class="caret"></span></div>
+        <div class="kb" aria-hidden="true">
+          <div class="kr"><span>a</span><span>z</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div>
+          <div class="kr"><span>q</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span><span>m</span></div>
+          <div class="kr"><span class="w">⇧</span><span>w</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span class="w">⌫</span></div>
+          <div class="kr"><span class="w">123</span><span class="sp">espace</span><span class="w">OK</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="note">
+      <h2>2 bis. Terminus, mode « Saisie »</h2>
+      <ul>
+        <li>Même question, sans propositions : on tape les terminus, avec la même tolérance que La ligne.</li>
+        <li>Une case par terminus à trouver, remplie dans l'ordre où on les trouve.</li>
+        <li>La question s'arrête à la deuxième erreur. « Passer » l'abandonne.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><i>4G · 87 %</i></div>
+      <div class="scr">
+        <div class="qbar"><span class="x">✕</span><div class="prog"><i class="g"></i><i class="g"></i><i class="g"></i><i class="r"></i><i class="g"></i><i class="r"></i><i></i><i></i><i></i><i></i></div><span class="pts">5 pts</span></div>
+        <div class="plaque">République</div>
+        <p class="ask">Quelles lignes s'arrêtent ici ?</p>
+        <div class="g16" id="g16"></div>
+        <div class="fb">
+          <strong>Presque : 4 sur 5</strong>
+          <p>République : lignes 3, 5, 8, 9 et 11. Tu as oublié la 11, et la 4 ne s'arrête pas ici.</p>
+          <div class="cta">Question suivante</div>
+        </div>
+      </div>
+    </div>
+    <div class="note">
+      <h2>3. Correspondances, après validation</h2>
+      <ul>
+        <li>Chaque pastille a un état : trouvée, oubliée, en trop, hors sujet.</li>
+        <li>L'explication redonne toujours la réponse complète : c'est là qu'on apprend.</li>
+        <li>La station est présentée sur une plaque, comme sur le quai.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><i>4G · 87 %</i></div>
+      <div class="scr">
+        <div class="lhead"><span data-pa="7:34"></span><b>Ligne 7</b><div class="cnt">21 / 38<small>06:12 · Je sèche</small></div></div>
+        <div class="diag">
+          <div class="more">↑ 24 stations plus haut, 14 trouvées</div>
+          <ol class="st">
+            <li>Censier – Daubenton</li>
+            <li><span class="gap" style="width:58%"></span></li>
+            <li>Place d'Italie</li>
+            <li class="new">Tolbiac<em>tapé « tolbiak » ✓</em></li>
+            <li><span class="gap" style="width:66%"></span></li>
+          </ol>
+          <div class="fork"></div>
+          <div class="br">
+            <ol class="st">
+              <li><span class="gap" style="width:80%"></span></li>
+              <li>Villejuif – Léo Lagrange</li>
+              <li><span class="gap" style="width:86%"></span></li>
+              <li class="t">Villejuif – Louis Aragon</li>
+            </ol>
+            <ol class="st">
+              <li>Porte d'Italie</li>
+              <li><span class="gap" style="width:74%"></span></li>
+              <li><span class="gap" style="width:62%"></span></li>
+              <li><span class="gap" style="width:84%"></span></li>
+              <li class="t">Mairie d'Ivry</li>
+            </ol>
+          </div>
+        </div>
+        <div class="field">maison bl<span class="caret"></span></div>
+        <div class="kb" aria-hidden="true">
+          <div class="kr"><span>a</span><span>z</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div>
+          <div class="kr"><span>q</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span><span>m</span></div>
+          <div class="kr"><span class="w">⇧</span><span>w</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span class="w">⌫</span></div>
+          <div class="kr"><span class="w">123</span><span class="sp">espace</span><span class="w">OK</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="note">
+      <h2>4. La ligne, en cours de saisie</h2>
+      <ul>
+        <li>Le plan de ligne se remplit à la bonne place, embranchements compris.</li>
+        <li>La saisie tolère accents, tirets, majuscules et petites fautes.</li>
+        <li>Le plan reste visible au-dessus du clavier.</li>
+      </ul>
+    </div>
+  </div>
+
+</section>
+
+<div class="sect gut"><h2>Éléments de base</h2></div>
+<section class="base gut">
+  <div class="panel">
+    <h3>Pastilles de ligne</h3>
+    <p>Couleurs officielles du référentiel des lignes d'Île-de-France Mobilités. Rond pour le métro, carré arrondi pour le RER, pilule pour le tram. Le numéro est toujours écrit : la couleur seule ne suffit jamais (daltonisme, 3bis et 13 ont la même couleur).</p>
+    <div class="set" id="setM"></div>
+    <div class="set" id="setR"></div>
+    <div class="set" id="setT"></div>
+  </div>
+  <div class="panel">
+    <h3>Plaque de station</h3>
+    <p>Inspirée des plaques émaillées des quais : bleu profond légèrement dégradé, filet blanc intérieur, coins arrondis, lettres blanches en graisse moyenne. Elle sert de titre quand une question porte sur une station. Les noms longs passent sur deux lignes, jamais tronqués.</p>
+    <div class="plates">
+      <div class="plaque">Châtelet</div>
+      <div class="plaque">Asnières – Gennevilliers – Les Courtilles</div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Couleurs et texte</h3>
+    <p>Les seules couleurs vives sont celles des lignes. Tout le reste est bleu nuit, blanc et gris bleuté, en mode jour (par défaut) comme en mode nuit.</p>
+    <div class="sw">
+      <div><i style="background:#16245c"></i>Bleu plaque</div>
+      <div><i style="background:var(--ink)"></i>Encre</div>
+      <div><i style="background:var(--surface)"></i>Surface</div>
+      <div><i style="background:var(--edge)"></i>Filet</div>
+      <div><i style="background:var(--ok)"></i>Juste</div>
+      <div><i style="background:var(--ko)"></i>Faux</div>
+    </div>
+    <div class="spec">
+      <div class="d">Villejuif – Louis Aragon</div>
+      <span>Barlow Semi Condensed 600 à 700 : titres, noms de station, boutons</span>
+      <div>La ligne se sépare en deux après Maison Blanche.</div>
+      <span>Barlow 400 à 500 : texte courant, explications</span>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+  const M=[['1','ffbe00','000'],['2','0055c8','fff'],['3','6e6e00','fff'],['3bis','82c8e6','000'],['4','a0006e','fff'],['5','ff5a00','000'],['6','82dc73','000'],['7','ff82b4','000'],['7bis','82dc73','000'],['8','d282be','000'],['9','d2d200','000'],['10','dc9600','000'],['11','6e491e','fff'],['12','00643c','fff'],['13','82c8e6','000'],['14','640082','fff']];
+  const R=[['A','ff1400','fff'],['B','3c91dc','fff'],['C','ffbe00','000'],['D','00643c','fff'],['E','a0006e','fff']];
+  const T=[['T1','0055c8','fff'],['T2','a0006e','fff'],['T3a','ff5a00','000'],['T3b','00643c','fff'],['T4','dc9600','000'],['T5','640082','fff'],['T6','ff1400','fff'],['T7','6e491e','fff'],['T8','6e6e00','fff'],['T9','3c91dc','fff'],['T10','6e6e00','fff'],['T11','ff5a00','000'],['T12','a50034','fff'],['T13','8d653d','fff'],['T14','00a092','fff']];
+  const lab=n=>n.endsWith('bis')?n.slice(0,-3)+'<small>bis</small>':n;
+  const pa=(l,s,cls)=>`<span class="pa ${cls||''}" style="--c:#${l[1]};--t:#${l[2]};--s:${s}px" title="Ligne ${l[0]}"><span>${lab(l[0])}</span></span>`;
+  const byId=Object.fromEntries(M.map(l=>[l[0],l]));
+  document.querySelectorAll('[data-pa]').forEach(el=>{const p=el.dataset.pa.split(':');el.outerHTML=pa(byId[p[0]],+p[1])});
+  document.getElementById('toplines').innerHTML=M.map(l=>pa(l,30)).join('');
+  document.getElementById('setM').innerHTML=M.map(l=>pa(l,34)).join('');
+  document.getElementById('setR').innerHTML=R.map(l=>pa(l,34,'rer')).join('');
+  document.getElementById('setT').innerHTML=T.map(l=>pa(l,30,'tram')).join('');
+  const N={'1':25,'2':25,'3':25,'3bis':4,'4':29,'5':22,'6':28,'7':38,'7bis':8,'8':38,'9':37,'10':23,'11':19,'12':31,'13':32,'14':21};
+  const K={'1':25,'2':18,'3':9,'3bis':4,'4':20,'5':6,'6':11,'7':21,'7bis':3,'8':7,'9':10,'10':4,'11':8,'12':12,'13':15,'14':21};
+  let seed=7,tot=0,kn=0;
+  const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  document.getElementById('map').innerHTML=M.map(l=>{
+    const n=N[l[0]],k=K[l[0]],on=new Set();tot+=n;kn+=k;
+    while(on.size<k)on.add(Math.floor(rnd()*n));
+    return `<div class="row" style="--c:#${l[1]}">${Array.from({length:n},(_,i)=>on.has(i)?'<b class="on"></b>':'<b></b>').join('')}</div>`;
+  }).join('');
+  document.getElementById('pct').textContent=Math.round(kn/tot*100)+' %';
+  const state={'3':'hit','5':'hit','8':'hit','9':'hit','11':'miss','4':'wrong'};
+  const badge={hit:'<i class="badge ok">✓</i>',wrong:'<i class="badge ko">✕</i>',miss:'<i class="badge ko">!</i>'};
+  const tJ=document.getElementById('tJour'),tN=document.getElementById('tNuit');
+  const setTheme=nuit=>{document.documentElement.classList.toggle('nuit',nuit);tJ.setAttribute('aria-pressed',String(!nuit));tN.setAttribute('aria-pressed',String(nuit))};
+  tJ.addEventListener('click',()=>setTheme(false));
+  tN.addEventListener('click',()=>setTheme(true));
+  document.getElementById('g16').innerHTML=M.map(l=>{const c=state[l[0]]||'off';return `<div class="cell ${c}">${pa(l,54)}${badge[c]||''}</div>`}).join('');
+}
+</script>
