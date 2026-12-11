@@ -14,7 +14,7 @@ Chaque tâche est faite pour **une session de développement** (Sonnet). Une ses
 
 Ordre : T0.0, puis T0.1, puis T0.2. Vercel vient **après** le squelette, car il lui faut un projet qui se construit. Il vient **avant** les données et le jeu, pour que chaque tâche suivante soit testable sur téléphone via son adresse d'aperçu.
 
-### [ ] T0.0 · Git, GitHub et Node (avec Paul)
+### [x] T0.0 · Git, GitHub et Node (avec Paul)
 
 - **Ce que fait Paul** :
   - installer Node.js LTS depuis nodejs.org (installeur macOS), puis vérifier dans un terminal avec `node -v` ;
@@ -268,4 +268,4 @@ Une ligne par tâche terminée ou par décision prise en cours de route : date, 
 |---|---|---|
 | 2026-12-02 | Conception | Docs et maquette rédigés (Opus). |
 | 2026-12-11 | Conception | Hébergement choisi : Vercel + GitHub (au lieu de Cloudflare Pages). Ajout de T0.0. Constat : ni Node.js ni npm ne sont installés sur le Mac de Paul. |
-| 2026-12-11 | T0.0 | Node v26.15.0 et npm 11.21.3 installés par Paul via nvm (`.nvmrc` = 26). Dépôt git local créé sur `main`, premier commit de la conception. Reste : créer le dépôt GitHub et pousser. |
+| 2026-12-11 | T0.0 | Node v26.15.0 et npm 11.21.3 installés par Paul via nvm (`.nvmrc` = 26). Dépôt git local créé sur `main`, premier commit de la conception. Dépôt GitHub `paulbiscaye-byte/prochain-arret` créé (public) et poussé. GitHub CLI 2.107.0 installé, connexion via `gh auth login` (HTTPS). |
