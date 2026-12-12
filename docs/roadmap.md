@@ -261,6 +261,16 @@ Ordre : T0.0, puis T0.1, puis T0.2. Vercel vient **après** le squelette, car il
 
 ---
 
+## À valider par Paul
+
+Ce qui attend l'avis de Paul, ou un essai sur son téléphone. La routine automatique (toutes les 2 heures, jusqu'à la fin de la phase 3) ne s'arrête pas pour ces points : elle les note ici, avec le choix qu'elle a fait en attendant, et passe à la suite.
+
+**Pour répondre** : le dire à Claude dans n'importe quelle session, qui met cette liste à jour, ou écrire la réponse sous la ligne. Une ligne cochée est réglée.
+
+- [ ] T1.1 · Relire les noms d'affichage de `data/overrides/noms.json` (39 noms composés ou à trait d'union).
+
+---
+
 ## Journal
 
 Une ligne par tâche terminée ou par décision prise en cours de route : date, tâche, ce qui a été fait, écarts par rapport aux docs.
@@ -276,3 +286,4 @@ Une ligne par tâche terminée ou par décision prise en cours de route : date, 
 | 2026-12-11 | T1.1 | `data:build` écrit un `network.json` provisoire : 16 lignes, 321 stations, comptes par ligne conformes à donnees.md, sans ordre ni terminus. Écarts, docs mis à jour : `config.json` ne contient que le métro (RER et tram en T5.1) ; scripts exécutés par Node seul, sans `tsx` (aucune dépendance ajoutée). `noms.json` créé (39 noms composés ou à trait d’union) : **à relire par Paul**. Ligne 3 : « Pereire » au lieu du « Pereire – Levallois » d’IDFM (choix de Paul ; l’identifiant reste `pereire-levallois`). La ligne 18 est encore « prochainement active » dans le référentiel au 2026-12-11. |
 | 2026-12-12 | T1.2 | Ordre, terminus, fourches et boucles calculés depuis le GTFS (méthode principale, pas d’`ordre.json`). Les 803 quais du métro se rattachent tous par identifiant. Vérités du tableau justes, mêmes 321 stations par ligne qu’en T1.1. Zip téléchargé (170 Mo) depuis le lien public de transport.data.gouv.fr et lu avec la commande `unzip` : aucune dépendance ajoutée. donnees.md précisé : trajets à écarter, sens de référence, ordre dans les boucles, contenu de `oneWay`, sens unique ajouté au tableau des vérités (à vérifier en T1.3). |
 | 2026-12-12 | Thème | À la demande de Paul, l’interrupteur « Jour · Nuit » du bas de l’accueil devient un petit bouton lune/soleil en haut à droite (`src/ui/ThemeToggle.tsx`). Jour reste le mode par défaut. design.md et jeux.md mis à jour. Choix pas encore mémorisé : il le sera avec les réglages en T3.2. |
+| 2026-12-12 | Routine | Routine créée dans l'appli Claude, à la demande de Paul (« Prochain arrêt : tâche suivante », toutes les 2 heures, Opus 5.5) : à chaque passage, contrôle du travail précédent, une tâche de la roadmap, relecture par un sous-agent indépendant et vérification à l'écran, puis push sur `main` si tout passe. Elle se met en pause une fois la phase 3 cochée. Les validations de Paul vont dans « À valider par Paul » sans bloquer (choix de Paul). |
