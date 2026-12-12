@@ -290,7 +290,7 @@ Accueil ──► Feuille de lancement (réglages du jeu, ligne si besoin) ─�
 
 | Écran | Contenu | Référence |
 |---|---|---|
-| Accueil | Nom et série, carte de progression, sélecteur de réseau, liste des 5 jeux avec leur niveau. Les jeux pas encore construits sont absents (pas de « bientôt »). | Maquette 1 |
+| Accueil | Nom et série, petit bouton Jour/Nuit en haut à droite, carte de progression, sélecteur de réseau, liste des 5 jeux avec leur niveau. Les jeux pas encore construits sont absents (pas de « bientôt »). | Maquette 1 |
 | Feuille de lancement | Voir [Lancement d'un jeu](#lancement-dun-jeu). | À dessiner en phase 3 |
 | Partie de quiz | Barre de progression (10 segments), ✕, points, question, réponses, panneau d'explication. | Maquettes 2, 2 bis et 3 |
 | La ligne | Voir ci-dessus. | Maquette 4 |

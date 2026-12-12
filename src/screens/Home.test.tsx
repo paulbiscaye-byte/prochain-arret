@@ -15,6 +15,11 @@ describe('Home (écran provisoire)', () => {
     expect(html).toContain('aria-label="Ligne 14"');
   });
 
+  it('propose le mode Nuit par une petite icône, le mode Jour étant le défaut', () => {
+    expect(html).toContain('aria-label="Passer en mode Nuit"');
+    expect(html).not.toContain('aria-pressed');
+  });
+
   it('écrit « bis » en petit', () => {
     expect(html).toContain('3<small>bis</small>');
     expect(html).toContain('7<small>bis</small>');

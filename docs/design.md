@@ -19,6 +19,7 @@ Le reste est blanc, bleu nuit et gris bleuté, pour que les couleurs des lignes 
 - **Jour** (par défaut) : fond blanc, encre bleu nuit.
 - **Nuit** (option) : fond bleu nuit profond, encre presque blanche.
 - **Réglage** dans Réglages : `Jour` (par défaut) · `Nuit` · `Automatique` (suit le réglage du téléphone).
+- **Bascule rapide** sur l'accueil : un petit bouton rond en haut à droite de la barre (zone tactile de 44 px, icône de 22 px en `--ink`, sans fond). Il montre le mode où l'on va : une lune le jour, un soleil la nuit. Il passe de Jour à Nuit et inversement, et règle le même réglage que la page Réglages ; en mode `Automatique`, il passe au mode opposé à celui affiché. Choix de Paul, à la place de l'interrupteur « Jour · Nuit » de l'écran provisoire.
 - **Mise en œuvre** :
   - attribut `data-theme="jour|nuit"` sur `<html>`, qui fixe `color-scheme: light|dark` ;
   - tous les jetons de couleur sont définis une seule fois avec `light-dark()` ;
