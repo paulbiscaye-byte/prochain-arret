@@ -263,7 +263,7 @@ Chaque type est un générateur qui reçoit le réseau (filtré sur le périmèt
     - « st » → « saint », « ste » → « sainte » ;
     - suppression des espaces invisibles.
   - **Alias** :
-    - chaque partie d'un nom composé (séparateur « – ») est un alias si elle fait au moins 6 caractères et n'appartient qu'à **une seule** station de la ligne. Exemple : « Louis Aragon » pour Villejuif – Louis Aragon, mais pas « Villejuif », partagé par trois stations ;
+    - chaque partie d'un nom composé (séparateur « – ») est un alias si elle fait au moins 6 caractères et n'apparaît dans le nom d'**aucune autre** station du réseau. Exemple : « Louis Aragon » pour Villejuif – Louis Aragon, mais pas « Villejuif », partagé par quatre stations, ni « Auteuil » (Porte d'Auteuil, Église d'Auteuil) ;
     - plus des alias manuels (`data/overrides/alias.json`), par exemple « Montparnasse » pour Montparnasse – Bienvenüe.
   - **Fautes de frappe** : distance d'édition de Damerau-Levenshtein ≤ 1 pour les entrées de 5 à 9 caractères, ≤ 2 à partir de 10. Seulement si **une seule** station de la ligne est à cette distance.
   - **Retours** :

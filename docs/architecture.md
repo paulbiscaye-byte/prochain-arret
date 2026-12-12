@@ -37,7 +37,9 @@
 │  ├─ names.ts              nettoyage des noms de station et identifiants (testé)
 │  ├─ gtfs.ts               lecture du GTFS et rattachement des arrêts aux stations (testé)
 │  ├─ order.ts              ordre des stations, terminus, embranchements, boucles (testé)
-│  └─ check-network.ts
+│  ├─ aliases.ts            alias des stations : parties de noms composés et alias.json (testé)
+│  ├─ report.ts             écrit data/rapport.md
+│  └─ check-network.ts      vérifications de donnees.md, aussi lancées par data:build et les tests
 ├─ public/
 │  ├─ data/network.json       généré, versionné
 │  └─ icons/                  générées, versionnées

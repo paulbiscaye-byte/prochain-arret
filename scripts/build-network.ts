@@ -1,13 +1,16 @@
 // Génère public/data/network.json : `npm run data:build`, avec `-- --refresh` pour retélécharger.
 // Les étapes et les pièges des données sont décrits dans docs/donnees.md.
-// Pour l'instant : étapes 1 à 4. Couloirs, alias, rapport et vérifications arrivent en T1.3.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { Line, Mode, Network, Scope, Source, Station } from '../src/domain/network.ts';
+import { gzipSync } from 'node:zlib';
+import { addAliases } from './aliases.ts';
+import { checkNetworkFile, loadOverrides, type Overrides } from './check-network.ts';
 import { findStation, readTable, type Stop } from './gtfs.ts';
-import { INVISIBLE, normalizeName, slugify } from './names.ts';
+import { normalizeName, slugify } from './names.ts';
+import { buildReport } from './report.ts';
 import { orderLine } from './order.ts';
 
 const API = 'https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets';
@@ -18,6 +21,7 @@ const ROOT = new URL('../', import.meta.url);
 const RAW = new URL('data/raw/', ROOT);
 const OVERRIDES = new URL('data/overrides/', ROOT);
 const OUTPUT_DIR = new URL('public/data/', ROOT);
+const REPORT = new URL('data/rapport.md', ROOT);
 const REFRESH = process.argv.includes('--refresh');
 
 interface Config {
@@ -113,7 +117,7 @@ function hexColor(value: string, line: string): string {
 }
 
 /** Étape 2 : les lignes retenues par config.json, sans leurs stations. */
-function buildLines(records: ReferentialLine[], config: Config): Line[] {
+function buildLines(records: ReferentialLine[], config: Config, warnings: string[]): Line[] {
   const knownLabels = new Set<string>();
   const lines = MODES.flatMap(({ mode, matches }) => {
     const scope = config.modes[mode];
@@ -130,6 +134,9 @@ function buildLines(records: ReferentialLine[], config: Config): Line[] {
         record.status === 'active' ||
         (config.inclureProchainementActives && record.status === 'prochainement active') ||
         config.lignesForcees.includes(label);
+      if (!open && record.status === 'prochainement active') {
+        warnings.push(`Ligne ${label} : « prochainement active », pas encore incluse.`);
+      }
       if (!open || config.lignesExclues.includes(label)) continue;
 
       kept.push({
@@ -280,24 +287,50 @@ async function orderLines(zip: string, lines: Line[], stations: Station[]): Prom
   }
 }
 
+/** Étape 5 : les couloirs, dans les deux sens. */
+function addWalkLinks(stations: Station[], couloirs: Overrides['couloirs']): void {
+  const stationById = new Map(stations.map((station) => [station.id, station]));
+  for (const [a, b] of couloirs) {
+    const [first, second] = [stationById.get(a), stationById.get(b)];
+    if (!first || !second)
+      throw new Error(`couloirs.json cite une station inconnue : ${a} ou ${b}`);
+    first.walkLinks.push(b);
+    second.walkLinks.push(a);
+  }
+  for (const station of stations) station.walkLinks.sort();
+}
+
+/** Les anciens terminus de anciens-terminus.json, rangés dans leur ligne. */
+function addFormerTerminus(lines: Line[], entries: Overrides['anciensTerminus']): void {
+  for (const line of lines) {
+    const former = entries[line.id];
+    if (former)
+      line.formerTerminus = former.map(({ station, jusqua }) => ({
+        stationId: station,
+        until: jusqua,
+      }));
+  }
+}
+
 async function main(): Promise<void> {
   const config = readJson<Config>(new URL('config.json', OVERRIDES));
-  const names = readJson<Record<string, string>>(new URL('noms.json', OVERRIDES));
+  const overrides = loadOverrides();
+  const warnings: string[] = [];
 
   const referential = await loadDataset<ReferentialLine>('referentiel-des-lignes');
   const places = await loadDataset<StationRecord>('emplacement-des-gares-idf');
   const gtfs = await loadGtfs();
 
-  const lines = buildLines(referential.records, config);
-  const stations = buildStations(places.records, lines, names);
+  const lines = buildLines(referential.records, config, warnings);
+  const stations = buildStations(places.records, lines, overrides.noms);
   for (const line of lines) {
     line.stationIds = stations.filter((s) => s.lineIds.includes(line.id)).map((s) => s.id);
     if (line.stationIds.length === 0) throw new Error(`Aucune station pour la ligne ${line.id}.`);
   }
   await orderLines(gtfs.zip, lines, stations);
-  for (const { name } of stations) {
-    if (INVISIBLE.test(name)) throw new Error(`Caractère invisible dans « ${name} ».`);
-  }
+  addWalkLinks(stations, overrides.couloirs);
+  addAliases(stations, overrides.alias);
+  addFormerTerminus(lines, overrides.anciensTerminus);
 
   const network: Network = {
     version: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date()),
@@ -306,7 +339,9 @@ async function main(): Promise<void> {
     stations,
   };
   mkdirSync(OUTPUT_DIR, { recursive: true });
-  writeFileSync(new URL('network.json', OUTPUT_DIR), `${JSON.stringify(network)}\n`);
+  const text = `${JSON.stringify(network)}\n`;
+  writeFileSync(new URL('network.json', OUTPUT_DIR), text);
+  writeFileSync(REPORT, buildReport(network, gzipSync(text).length, warnings));
 
   console.log(`network.json : ${lines.length} lignes, ${stations.length} stations`);
   const nameById = new Map(stations.map((station) => [station.id, station.name]));
@@ -315,6 +350,16 @@ async function main(): Promise<void> {
     const loop = line.oneWay ? ' · sens unique' : '';
     console.log(`${line.label.padStart(4)} : ${line.stationIds.length} stations · ${ends}${loop}`);
   }
+  for (const warning of warnings) console.warn(`Attention : ${warning}`);
+  console.log('Rapport : data/rapport.md');
+
+  // data:check, sur le fichier qu'on vient d'écrire.
+  const errors = checkNetworkFile();
+  if (errors.length > 0) {
+    for (const error of errors) console.error(`- ${error}`);
+    throw new Error(`network.json : ${errors.length} erreur(s) de vérification.`);
+  }
+  console.log('Vérifications : tout passe.');
 }
 
 await main();

@@ -12,7 +12,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "data:build": "node scripts/build-network.ts",
-    "data:check": "echo \"data:check : à écrire en T1.3\"",
+    "data:check": "node scripts/check-network.ts",
     "icons:build": "node scripts/build-icons.ts"
   },
   "dependencies": {

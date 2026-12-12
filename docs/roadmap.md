@@ -88,7 +88,7 @@ Ordre : T0.0, puis T0.1, puis T0.2. Vercel vient **après** le squelette, car il
   - les vérités du tableau sur les lignes 4, 7, 11, 13, 14 et 3bis sont justes ;
   - les boucles de la 7bis et de la 10 sont décrites dans `oneWay`.
 
-### [ ] T1.3 · Vérifications et corrections manuelles
+### [x] T1.3 · Vérifications et corrections manuelles
 
 - **À lire** : [donnees.md](donnees.md) (Vérifications, Fichiers corrigés à la main).
 - **Livrables** :
@@ -268,6 +268,9 @@ Ce qui attend l'avis de Paul, ou un essai sur son téléphone. La routine automa
 **Pour répondre** : le dire à Claude dans n'importe quelle session, qui met cette liste à jour, ou écrire la réponse sous la ligne. Une ligne cochée est réglée.
 
 - [ ] T1.1 · Relire les noms d'affichage de `data/overrides/noms.json` (39 noms composés ou à trait d'union).
+- [ ] T1.3 · Relire `data/rapport.md` (ouvrir le fichier sur GitHub ou dans l'éditeur) : terminus, fourches, sens unique, ordre des stations, les 4 couloirs, les 13 anciens terminus et la liste des alias.
+- [ ] T1.3 · Alias : jeux.md disait « une partie n'appartient qu'à une seule station de la ligne ». Choix fait en attendant : une partie n'est gardée que si **aucune autre station du réseau** ne la contient (« Auteuil », « Pantin », « Villejuif », « Montrouge » ne sont donc pas des alias). C'est plus strict, mais un mot comme « montrouge » ne désigne plus Châtillon – Montrouge à tort quand tu penses à Mairie de Montrouge. D'accord ?
+- [ ] T1.3 · Alias manuels ajoutés : « bnf » (Bibliothèque François Mitterrand) et « cdg etoile » (Charles de Gaulle – Étoile). À compléter si tu as d'autres surnoms en tête.
 
 ---
 
@@ -287,3 +290,4 @@ Une ligne par tâche terminée ou par décision prise en cours de route : date, 
 | 2026-12-12 | T1.2 | Ordre, terminus, fourches et boucles calculés depuis le GTFS (méthode principale, pas d’`ordre.json`). Les 803 quais du métro se rattachent tous par identifiant. Vérités du tableau justes, mêmes 321 stations par ligne qu’en T1.1. Zip téléchargé (170 Mo) depuis le lien public de transport.data.gouv.fr et lu avec la commande `unzip` : aucune dépendance ajoutée. donnees.md précisé : trajets à écarter, sens de référence, ordre dans les boucles, contenu de `oneWay`, sens unique ajouté au tableau des vérités (à vérifier en T1.3). |
 | 2026-12-12 | Thème | À la demande de Paul, l’interrupteur « Jour · Nuit » du bas de l’accueil devient un petit bouton lune/soleil en haut à droite (`src/ui/ThemeToggle.tsx`). Jour reste le mode par défaut. design.md et jeux.md mis à jour. Choix pas encore mémorisé : il le sera avec les réglages en T3.2. |
 | 2026-12-12 | Routine | Routine créée dans l'appli Claude, à la demande de Paul (« Prochain arrêt : tâche suivante », toutes les 2 heures, Opus 5.5) : à chaque passage, contrôle du travail précédent, une tâche de la roadmap, relecture par un sous-agent indépendant et vérification à l'écran, puis push sur `main` si tout passe. Elle se met en pause une fois la phase 3 cochée. Les validations de Paul vont dans « À valider par Paul » sans bloquer (choix de Paul). |
+| 2026-12-12 | T1.3 | `scripts/check-network.ts` fait toutes les vérifications de donnees.md (vérités du tableau, structure, fichiers corrigés à la main, slugs de la version précédente lue avec git, moins de 60 Ko compressé : 12 Ko) ; `data:build` le lance à la fin, et un test aussi. Étapes 5 à 7 du build : couloirs, alias (`scripts/aliases.ts`), rapport (`scripts/report.ts`, `data/rapport.md`). Couloirs : 4 paires du métro confirmées par `transfers.txt` du GTFS ; celles qui passent par une gare du RER attendent T5.1. Anciens terminus : les 13 de la liste, années vérifiées. `slugs.json` créé vide. **Écarts, docs mis à jour** : `src/domain/normalize.ts` créé dès maintenant (prévu en T2.1), car les alias de `network.json` doivent être déjà normalisés ; T2.1 le reprendra. Nouveau champ `formerTerminus` dans le modèle (Q1 en a besoin et `network.json` est la seule source). Règle des alias durcie (unicité sur tout le réseau, pas seulement sur la ligne) : **question à Paul**. Les vérités sont écrites dans `check-network.ts`. Pour T2.1 : « villejuif » n'est plus un alias, `match.ts` devra donc rendre « ambigu » à partir des parties de noms. **Attend Paul** : relecture du rapport. |

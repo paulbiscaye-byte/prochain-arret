@@ -1,0 +1,21 @@
+{
+  "M1": [{ "station": "pont-de-neuilly", "jusqua": 1992 }],
+  "M4": [
+    { "station": "porte-d-orleans", "jusqua": 2013 },
+    { "station": "mairie-de-montrouge", "jusqua": 2022 }
+  ],
+  "M5": [{ "station": "eglise-de-pantin", "jusqua": 1985 }],
+  "M7": [{ "station": "fort-d-aubervilliers", "jusqua": 1987 }],
+  "M8": [{ "station": "creteil-prefecture", "jusqua": 2011 }],
+  "M11": [{ "station": "mairie-des-lilas", "jusqua": 2024 }],
+  "M12": [
+    { "station": "porte-de-la-chapelle", "jusqua": 2012 },
+    { "station": "front-populaire", "jusqua": 2022 }
+  ],
+  "M13": [{ "station": "gabriel-peri", "jusqua": 2008 }],
+  "M14": [
+    { "station": "saint-lazare", "jusqua": 2020 },
+    { "station": "mairie-de-saint-ouen", "jusqua": 2024 },
+    { "station": "olympiades", "jusqua": 2024 }
+  ]
+}

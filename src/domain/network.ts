@@ -36,6 +36,8 @@ export interface Line {
   paths: string[][];
   /** Tronçons à sens unique. */
   oneWay?: { stationIds: string[]; towards: string }[];
+  /** Anciens terminus (data/overrides/anciens-terminus.json) : leurres et anecdotes de Q1. */
+  formerTerminus?: { stationId: string; until: number }[];
 }
 
 export interface Station {

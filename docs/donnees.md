@@ -82,6 +82,7 @@ interface Line {
   terminus: string[];     // calculés, jamais repris de termetro
   paths: string[][];      // un chemin par paire de terminus, dans un sens de référence
   oneWay?: { stationIds: string[]; towards: string }[]; // stations desservies dans un seul sens
+  formerTerminus?: { stationId: string; until: number }[]; // anciens-terminus.json (leurres de Q1)
 }
 
 interface Station {
@@ -125,8 +126,8 @@ interface Station {
      - **`stationIds`** : le premier chemin, puis les stations nouvelles des suivants. Dans une boucle, entre deux stations communes, celles du sens de référence viennent avant celles du retour (7bis : … Botzaris, Place des Fêtes, Danube, Pré-Saint-Gervais).
      - L’ensemble obtenu doit être égal à l’ensemble des stations de la ligne (étape 3), sinon le build échoue.
    - **Méthode de secours** (si le GTFS résiste plus d'une session) : un fichier manuel `data/overrides/ordre.json` avec, par ligne, la liste ordonnée des stations de chaque chemin. Pour un projet perso, c'est acceptable : le métro change peu. Les vérifications ci-dessous garantissent qu'il ne manque ni ne déborde aucune station.
-5. **Couloirs** : appliquer `couloirs.json`, qui remplit `walkLinks` dans les deux sens.
-6. **Alias** : générer les parties de noms composés, normalisées, et ajouter `alias.json`.
+5. **Couloirs** : appliquer `couloirs.json`, qui remplit `walkLinks` dans les deux sens. Ranger aussi `anciens-terminus.json` dans `formerTerminus` de chaque ligne.
+6. **Alias** : générer les parties de noms composés, normalisées, et ajouter `alias.json` (règle dans [jeux.md](jeux.md#5-la-ligne-phase-4), Alias). La normalisation est celle du jeu, `src/domain/normalize.ts`, partagée par le script. Une partie n'est gardée que si **aucune autre station du réseau** ne la contient dans son nom : le jeu reconnaît une saisie parmi tout le périmètre (Terminus en Saisie), et « auteuil » ne doit pas désigner Michel-Ange – Auteuil alors qu'il existe Porte d'Auteuil.
 7. **Écrire** `public/data/network.json`, sans indentation, plus un rapport lisible `data/rapport.md` : nombre de stations par ligne, terminus, embranchements, avertissements.
 
 `npm run data:check` exécute `scripts/check-network.ts` et **échoue** à la moindre erreur. Il est lancé automatiquement à la fin de `data:build` et dans les tests.
@@ -154,16 +155,20 @@ interface Station {
 
 Nombre de stations par ligne dans `emplacement-des-gares-idf` (2026-10) : 1 : 25 · 2 : 25 · 3 : 25 · 3bis : 4 · 4 : 29 · 5 : 22 · 6 : 28 · 7 : 38 · 7bis : 8 · 8 : 38 · 9 : 37 · 10 : 23 · 11 : 19 · 12 : 31 · 13 : 32 · 14 : 21.
 
+Ces vérités sont écrites dans `scripts/check-network.ts` : c'est là qu'on les complète.
+
 ### Vérifications de structure
 
 - Chaque station a au moins une ligne, et chaque ligne au moins 2 terminus.
-- Pour chaque ligne, l'ensemble des stations ordonnées est **égal** à l'ensemble des stations de cette ligne dans `emplacement-des-gares-idf` : aucune ne manque, aucune n'est en trop.
+- Pour chaque ligne, l'ensemble des stations ordonnées est **égal** à l'ensemble des stations de cette ligne dans `emplacement-des-gares-idf` : aucune ne manque, aucune n'est en trop. Le build le vérifie sur les sources ; `data:check`, qui n'a que `network.json`, vérifie que `stationIds`, les stations qui citent la ligne et les chemins (plus les stations de `oneWay`, absentes du sens de référence) donnent le même ensemble.
 - Deux stations consécutives d'un chemin sont à moins de 6 km l'une de l'autre. Ça détecte les erreurs d'ordre grossières.
 - Les chemins d'une même ligne sont connexes.
 - Aucun nom ne contient de caractère invisible, et tous sont en Unicode NFC.
-- Les slugs sont uniques, et aucun slug présent dans la version précédente ne disparaît sans entrée dans `slugs.json`.
-- Les alias sont uniques au sein d'une ligne.
+- Les slugs sont uniques, et aucun slug présent dans la version précédente (celle du dernier commit, lue avec git) ne disparaît sans entrée dans `slugs.json`.
+- Les alias sont uniques au sein d'une ligne (et même sur tout le réseau, noms compris).
 - Tous les identifiants de `couloirs.json`, `alias.json`, `noms.json` et `anciens-terminus.json` existent dans le réseau.
+- Un ancien terminus est encore une station de sa ligne, mais plus un terminus. Les couloirs vont dans les deux sens.
+- `network.json` fait moins de 60 Ko compressé (gzip).
 
 ## Fichiers corrigés à la main (`data/overrides/`)
 
@@ -172,7 +177,7 @@ Nombre de stations par ligne dans `emplacement-des-gares-idf` (2026-10) : 1 : 25
 | `config.json` | Lignes incluses (voir plus haut) |
 | `noms.json` | `{ "slug": "Nom d'affichage" }` quand le nom normalisé ne convient pas. Sert surtout aux noms composés qu'IDFM écrit avec un trait d'union collé ou sans séparateur (« Marcadet-Poissonniers » donne « Marcadet – Poissonniers ») |
 | `alias.json` | `{ "slug": ["alias", …] }` : surnoms courants (« montparnasse », « cdg etoile ») |
-| `couloirs.json` | Paires de stations reliées par un couloir |
+| `couloirs.json` | Paires de stations reliées par un couloir : `[["gare-du-nord", "la-chapelle"], …]` |
 | `anciens-terminus.json` | `{ "M11": [{ "station": "mairie-des-lilas", "jusqua": 2024 }] }` : leurres et anecdotes de Q1 |
 | `slugs.json` | Anciens slugs → nouveaux slugs |
 | `ordre.json` | Seulement si on utilise la méthode de secours |
@@ -190,11 +195,18 @@ Liste de départ, **à confirmer** avec le fichier `transfers.txt` du GTFS ou le
 - Javel – André Citroën ↔ Javel
 - Nanterre Préfecture ↔ Nanterre – La Folie
 
+Vérification faite en T1.3 (2026-12-12), avec les correspondances du GTFS entre quais de métro et de RER :
+
+- `transfers.txt` liste aussi de simples trajets à pied dans la rue (Jaurès ↔ Stalingrad, Pigalle ↔ Abbesses). Il **confirme** une entrée de la liste, mais n'en ajoute pas. Seuls les couloirs directs entre deux stations du réseau sont retenus : Havre – Caumartin ↔ Saint-Lazare l'est (`transfers.txt` le donne), Opéra ↔ Havre – Caumartin et Châtelet ↔ Les Halles ne le sont pas (ils passent par Auber et par Châtelet – Les Halles, ajoutées en T5.1).
+- Saint-Michel Notre-Dame (RER B et C) est dans la même zone que Saint-Michel (ligne 4), et Javel (RER C) dans celle de Javel – André Citroën : il n'y faut pas de couloir.
+- Retenues pour le métro : Gare du Nord ↔ La Chapelle, Havre – Caumartin ↔ Saint-Lazare, Saint-Augustin ↔ Saint-Lazare, Cluny – La Sorbonne ↔ Saint-Michel.
+- Les entrées qui passent par une gare du RER seulement (Châtelet – Les Halles, Auber, Haussmann – Saint-Lazare, Magenta, Stade de France – Saint-Denis, Champ de Mars – Tour Eiffel, Nanterre) attendent T5.1 : leurs stations n'existent pas encore dans le réseau. Toutes sont confirmées par `transfers.txt`, sauf Magenta ↔ La Chapelle, qui passe par Gare du Nord.
+
 Rappel de la règle de jeu : un couloir rend une ligne **acceptée** mais jamais **exigée** (voir [jeux.md](jeux.md#règle-des-correspondances)).
 
 ### Anciens terminus (leurres de Q1)
 
-Liste de départ, **chaque entrée est à vérifier** (année comprise) avant d'être ajoutée :
+Liste de départ, **chaque entrée est à vérifier** (année comprise) avant d'être ajoutée. Les 13 entrées ci-dessous sont dans `anciens-terminus.json` depuis T1.3 (dates des prolongements connues, stations toutes présentes sur leur ligne) :
 
 | Ligne | Ancien terminus | Jusqu'en |
 |---|---|---|
