@@ -1,11 +1,19 @@
 // Génère public/data/network.json : `npm run data:build`, avec `-- --refresh` pour retélécharger.
 // Les étapes et les pièges des données sont décrits dans docs/donnees.md.
-// Pour l'instant : téléchargement, lignes et stations. L'ordre des stations arrive en T1.2.
+// Pour l'instant : étapes 1 à 4. Couloirs, alias, rapport et vérifications arrivent en T1.3.
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import type { Line, Mode, Network, Scope, Source, Station } from '../src/domain/network.ts';
+import { findStation, readTable, type Stop } from './gtfs.ts';
 import { INVISIBLE, normalizeName, slugify } from './names.ts';
+import { orderLine } from './order.ts';
 
 const API = 'https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets';
+const GTFS = 'offre-horaires-tc-gtfs-idfm';
+// L'API du portail ne sert pas le zip : c'est le lien public donné par transport.data.gouv.fr.
+const GTFS_URL = 'https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip';
 const ROOT = new URL('../', import.meta.url);
 const RAW = new URL('data/raw/', ROOT);
 const OVERRIDES = new URL('data/overrides/', ROOT);
@@ -56,28 +64,47 @@ function readJson<T>(url: URL): T {
   return JSON.parse(readFileSync(url, 'utf8')) as T;
 }
 
-/** Lit data/raw/<file>, en le téléchargeant d'abord s'il manque ou avec --refresh. */
-async function cached<T>(file: string, url: string): Promise<T> {
+/**
+ * Le chemin de data/raw/<file>, téléchargé d'abord s'il manque ou avec --refresh.
+ * `check` refuse une réponse illisible avant qu'elle n'entre dans le cache.
+ */
+async function cached(file: string, url: string, check: (path: URL) => void): Promise<URL> {
   const path = new URL(file, RAW);
   if (REFRESH || !existsSync(path)) {
     console.log(`Téléchargement : ${url}`);
-    const response = await fetch(url, { signal: AbortSignal.timeout(180_000) });
-    if (!response.ok) throw new Error(`Réponse ${response.status} pour ${url}`);
-    const body = await response.text();
-    JSON.parse(body); // une réponse illisible ne doit pas entrer dans le cache
+    const response = await fetch(url, { signal: AbortSignal.timeout(600_000) });
+    if (!response.ok || !response.body) throw new Error(`Réponse ${response.status} pour ${url}`);
     mkdirSync(RAW, { recursive: true });
     const partial = new URL(`${file}.part`, RAW);
-    writeFileSync(partial, body);
+    await writeFile(partial, response.body);
+    check(partial);
     renameSync(partial, path);
   }
-  return readJson<T>(path);
+  return path;
+}
+
+async function cachedJson<T>(file: string, url: string): Promise<T> {
+  return readJson<T>(await cached(file, url, (path) => readJson(path)));
+}
+
+/** La fiche d'un jeu de données : licence et date de mise à jour. */
+async function loadSource(id: string): Promise<Source> {
+  const { metas } = await cachedJson<DatasetMeta>(`${id}.meta.json`, `${API}/${id}`);
+  const { license, modified } = metas.default;
+  return { id, licence: license, modifie: modified.slice(0, 10) };
 }
 
 async function loadDataset<T>(id: string): Promise<{ records: T[]; source: Source }> {
-  const records = await cached<T[]>(`${id}.json`, `${API}/${id}/exports/json`);
-  const { metas } = await cached<DatasetMeta>(`${id}.meta.json`, `${API}/${id}`);
-  const { license, modified } = metas.default;
-  return { records, source: { id, licence: license, modifie: modified.slice(0, 10) } };
+  const records = await cachedJson<T[]>(`${id}.json`, `${API}/${id}/exports/json`);
+  return { records, source: await loadSource(id) };
+}
+
+async function loadGtfs(): Promise<{ zip: string; source: Source }> {
+  // `unzip -l` échoue sur un zip tronqué : la liste des fichiers est à la fin.
+  const path = await cached(`${GTFS}.zip`, GTFS_URL, (partial) => {
+    execFileSync('unzip', ['-l', fileURLToPath(partial)], { stdio: 'ignore' });
+  });
+  return { zip: fileURLToPath(path), source: await loadSource(GTFS) };
 }
 
 function hexColor(value: string, line: string): string {
@@ -192,12 +219,74 @@ function buildStations(
   return [...stations.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
+/** Étape 4 : ordre des stations, terminus et embranchements, d'après les trajets du GTFS. */
+async function orderLines(zip: string, lines: Line[], stations: Station[]): Promise<void> {
+  const lineByRoute = new Map(lines.map((line) => [`IDFM:${line.idfmId}`, line]));
+  const trips = new Map<string, { line: Line; stops: { rank: number; id: string }[] }>();
+  for await (const trip of readTable(zip, 'trips.txt')) {
+    const line = lineByRoute.get(trip.route_id);
+    if (line) trips.set(trip.trip_id, { line, stops: [] });
+  }
+
+  const stopIds = new Set<string>();
+  const onlyOurTrips = { column: 'trip_id', values: trips };
+  for await (const time of readTable(zip, 'stop_times.txt', onlyOurTrips)) {
+    trips.get(time.trip_id)?.stops.push({ rank: Number(time.stop_sequence), id: time.stop_id });
+    stopIds.add(time.stop_id);
+  }
+
+  const stationByStop = new Map<string, string>();
+  const unmatched: string[] = [];
+  for await (const row of readTable(zip, 'stops.txt')) {
+    if (!stopIds.has(row.stop_id)) continue;
+    const stop = row as unknown as Stop;
+    const station = findStation(stop, stations);
+    if (station) stationByStop.set(stop.stop_id, station.id);
+    else unmatched.push(`${stop.stop_id} « ${stop.stop_name} »`);
+  }
+  if (unmatched.length > 0) {
+    throw new Error(`Arrêts du GTFS sans station : ${unmatched.join(', ')}`);
+  }
+
+  const sequences = new Map<Line, string[][]>(lines.map((line) => [line, []]));
+  for (const { line, stops } of trips.values()) {
+    const sequence = stops
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ id }) => {
+        const station = stationByStop.get(id);
+        if (!station) throw new Error(`Arrêt absent de stops.txt : ${id}`);
+        return station;
+      });
+    sequences.get(line)?.push(sequence);
+  }
+
+  const stationById = new Map(stations.map((station) => [station.id, station]));
+  for (const line of lines) {
+    const { stationIds, terminus, paths, oneWay } = orderLine(sequences.get(line) ?? [], (id) =>
+      stationById.get(id)!,
+    );
+    // Les trajets doivent desservir exactement les stations de la ligne.
+    const expected = new Set(line.stationIds);
+    const missing = line.stationIds.filter((id) => !stationIds.includes(id));
+    const extra = stationIds.filter((id) => !expected.has(id));
+    if (missing.length > 0 || extra.length > 0) {
+      throw new Error(
+        `Ligne ${line.id} : stations absentes des trajets (${missing.join(', ') || 'aucune'}), ` +
+          `en trop (${extra.join(', ') || 'aucune'}).`,
+      );
+    }
+    Object.assign(line, { stationIds, terminus, paths });
+    if (oneWay.length > 0) line.oneWay = oneWay;
+  }
+}
+
 async function main(): Promise<void> {
   const config = readJson<Config>(new URL('config.json', OVERRIDES));
   const names = readJson<Record<string, string>>(new URL('noms.json', OVERRIDES));
 
   const referential = await loadDataset<ReferentialLine>('referentiel-des-lignes');
   const places = await loadDataset<StationRecord>('emplacement-des-gares-idf');
+  const gtfs = await loadGtfs();
 
   const lines = buildLines(referential.records, config);
   const stations = buildStations(places.records, lines, names);
@@ -205,13 +294,14 @@ async function main(): Promise<void> {
     line.stationIds = stations.filter((s) => s.lineIds.includes(line.id)).map((s) => s.id);
     if (line.stationIds.length === 0) throw new Error(`Aucune station pour la ligne ${line.id}.`);
   }
+  await orderLines(gtfs.zip, lines, stations);
   for (const { name } of stations) {
     if (INVISIBLE.test(name)) throw new Error(`Caractère invisible dans « ${name} ».`);
   }
 
   const network: Network = {
     version: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date()),
-    sources: [referential.source, places.source],
+    sources: [referential.source, places.source, gtfs.source],
     lines,
     stations,
   };
@@ -219,7 +309,12 @@ async function main(): Promise<void> {
   writeFileSync(new URL('network.json', OUTPUT_DIR), `${JSON.stringify(network)}\n`);
 
   console.log(`network.json : ${lines.length} lignes, ${stations.length} stations`);
-  console.log(lines.map((line) => `${line.label} : ${line.stationIds.length}`).join(' · '));
+  const nameById = new Map(stations.map((station) => [station.id, station.name]));
+  for (const line of lines) {
+    const ends = line.terminus.map((id) => nameById.get(id)).join(', ');
+    const loop = line.oneWay ? ' · sens unique' : '';
+    console.log(`${line.label.padStart(4)} : ${line.stationIds.length} stations · ${ends}${loop}`);
+  }
 }
 
 await main();

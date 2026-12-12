@@ -35,6 +35,8 @@
 │  ├─ build-icons.ts          dessine les icônes (npm run icons:build)
 │  ├─ build-network.ts
 │  ├─ names.ts              nettoyage des noms de station et identifiants (testé)
+│  ├─ gtfs.ts               lecture du GTFS et rattachement des arrêts aux stations (testé)
+│  ├─ order.ts              ordre des stations, terminus, embranchements, boucles (testé)
 │  └─ check-network.ts
 ├─ public/
 │  ├─ data/network.json       généré, versionné

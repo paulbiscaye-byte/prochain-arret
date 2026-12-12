@@ -35,6 +35,7 @@ Chaque piège doit être traité par le script **et** couvert par une vérificat
 4. **Les stations reliées par un couloir sont des zones distinctes.** Châtelet (zone 71264, métro) et Châtelet – Les Halles (zone 474151, RER) sont séparées. La proximité ne suffit pas à les rapprocher : beaucoup de stations à moins de 300 m ne sont **pas** reliées (Jaurès et Stalingrad, Pigalle et Abbesses…). → Liste manuelle `couloirs.json`.
 5. **Des lignes ouvrent pendant la vie du projet.** La ligne 18 (Massy – Palaiseau ↔ Christ de Saclay, 4 stations) figure dans les gares avec une mise en service au 2026-12-01, mais avec le statut « prochainement active » dans le référentiel. → Inclusion pilotée par configuration (voir ci-dessous).
 6. **Le RER A et le RER B sont exploités par la RATP et la SNCF.** Le référentiel les attribue à la SNCF. → Ne jamais filtrer par exploitant, toujours par mode.
+7. **Tous les trajets du GTFS ne suivent pas la ligne entière.** Certains sont partiels, certains sautent des stations (travaux : la 2 ne s’arrête pas à Jaurès sur une partie des trajets), et certains partent du milieu de la ligne (un trajet de la 10 part de Porte d’Auteuil). → Voir l’étape 4.
 
 ## Lignes incluses
 
@@ -80,7 +81,7 @@ interface Line {
   stationIds: string[];   // stations distinctes, dans l'ordre de la première branche puis des suivantes
   terminus: string[];     // calculés, jamais repris de termetro
   paths: string[][];      // un chemin par paire de terminus, dans un sens de référence
-  oneWay?: { stationIds: string[]; towards: string }[]; // tronçons à sens unique
+  oneWay?: { stationIds: string[]; towards: string }[]; // stations desservies dans un seul sens
 }
 
 interface Station {
@@ -114,10 +115,15 @@ interface Station {
    - normaliser les noms (NFC, caractères invisibles retirés, apostrophe ’, « - » et « – » espacés écrits « – ») et appliquer `noms.json` ;
    - si les lignes d’une zone n’écrivent pas le nom pareil, garder le plus fréquent, en lisant d’abord celles du métro (ajouter le RER ne renomme donc aucune station).
 4. **Ordre et embranchements** :
-   - **Méthode principale (GTFS)** : pour chaque ligne (route GTFS reliée à `id_line`), extraire les séquences d'arrêts distinctes de tous les trajets, au niveau de la station parente.
-     - Rattacher chaque arrêt GTFS à une zone par identifiant si possible, sinon par nom normalisé et distance inférieure à 300 m. Un arrêt non rattaché fait **échouer** le build.
-     - Garder les séquences maximales, celles qui ne sont pas incluses dans une autre.
-     - Les fusionner en graphe : les terminus sont les extrémités des séquences maximales, `paths` relie chaque terminus d'un côté à chaque terminus de l'autre, et les arêtes présentes dans un seul sens donnent `oneWay`.
+   - **Méthode principale (GTFS)** : pour chaque ligne (route GTFS `IDFM:<id_line>`), extraire les séquences de stations distinctes de tous les trajets.
+     - Rattacher chaque arrêt GTFS à une zone par identifiant si possible (son arrêt parent porte le numéro de la zone, `IDFM:71264`), sinon par nom normalisé et distance inférieure à 300 m. Un arrêt non rattaché fait **échouer** le build.
+     - Garder les séquences maximales : une séquence est écartée si ses stations se retrouvent toutes, dans le même ordre, dans une autre (même avec des trous).
+     - Écarter aussi celles qui commencent ou finissent au milieu d’une autre : ce ne sont pas des terminus.
+     - Les terminus sont les extrémités des séquences restantes, et `paths` contient un chemin par paire de terminus reliée. Il faut exactement une séquence par sens, sinon le build échoue.
+     - **Sens de référence** : avec une fourche, les chemins partent du terminus commun (La Courneuve sur la 7). Sinon, de l’ouest vers l’est, ou du nord vers le sud si la ligne est plutôt nord-sud. Les branches sont rangées d’ouest en est, comme les colonnes du plan de ligne.
+     - **`oneWay`** : les suites de stations que l’autre sens ne dessert pas, écrites dans l’ordre de passage ; `towards` est le terminus vers lequel on roule.
+     - **`stationIds`** : le premier chemin, puis les stations nouvelles des suivants. Dans une boucle, entre deux stations communes, celles du sens de référence viennent avant celles du retour (7bis : … Botzaris, Place des Fêtes, Danube, Pré-Saint-Gervais).
+     - L’ensemble obtenu doit être égal à l’ensemble des stations de la ligne (étape 3), sinon le build échoue.
    - **Méthode de secours** (si le GTFS résiste plus d'une session) : un fichier manuel `data/overrides/ordre.json` avec, par ligne, la liste ordonnée des stations de chaque chemin. Pour un projet perso, c'est acceptable : le métro change peu. Les vérifications ci-dessous garantissent qu'il ne manque ni ne déborde aucune station.
 5. **Couloirs** : appliquer `couloirs.json`, qui remplit `walkLinks` dans les deux sens.
 6. **Alias** : générer les parties de noms composés, normalisées, et ajouter `alias.json`.
@@ -138,6 +144,7 @@ interface Station {
 | Ligne 14 | 21 stations. Terminus : Saint-Denis Pleyel, Aéroport d'Orly. **Pas** Olympiades. |
 | Ligne 11 | 19 stations. Terminus : Châtelet, Rosny – Bois-Perrier. |
 | Ligne 3bis | 4 stations : Gambetta ↔ Porte des Lilas. |
+| Sens unique | Seulement la 7bis et la 10 (voir Boucles) |
 | Châtelet | Lignes 1, 4, 7, 11, 14 |
 | République | Lignes 3, 5, 8, 9, 11 |
 | Montparnasse – Bienvenüe | Lignes 4, 6, 12, 13 |
@@ -207,7 +214,8 @@ Liste de départ, **chaque entrée est à vérifier** (année comprise) avant d'
 
 ## Mise à jour
 
-- Relancer `npm run data:build -- --refresh` quand une ligne ouvre ou est prolongée : la ligne 18 en ce moment, puis les lignes 15, 16 et 17 du Grand Paris Express.
+- Relancer `npm run data:build -- --refresh` quand une ligne ouvre ou est prolongée : la ligne 18 en ce moment, puis les lignes 15, 16 et 17 du Grand Paris Express. Le GTFS pèse environ 170 Mo ; le script le lit avec la commande `unzip`.
+- Le GTFS couvre les semaines à venir : des travaux peuvent le déformer. Une station fermée pendant toute la période fait échouer le build ; fermée dans un seul sens, elle apparaît à tort en sens unique. Le script affiche les lignes concernées : seules la 7bis et la 10 doivent porter la mention.
 - Lire `data/rapport.md`, compléter les vérités du tableau, puis valider (commit) le nouveau `network.json`.
 - La version des données s'affiche dans « À propos ».
 
