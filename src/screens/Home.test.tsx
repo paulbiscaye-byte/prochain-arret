@@ -72,7 +72,9 @@ describe('Accueil', () => {
       'Correspondances',
       'Focus ligne',
       'Quiz express',
+      'La ligne',
     ]);
+    expect(html).toContain('Expert');
     expect(html).toContain('Débutant');
     expect(html).toContain('Moyen');
   });

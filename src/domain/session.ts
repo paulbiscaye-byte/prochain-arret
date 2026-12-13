@@ -69,6 +69,8 @@ export interface BestScore {
   score: number;
   /** Jour à Paris où il a été fait. */
   day: string;
+  /** La ligne : temps de la partie, en millisecondes (départage à égalité de stations). */
+  timeMs?: number;
 }
 
 /** La progression du joueur (docs/architecture.md, État persistant). */

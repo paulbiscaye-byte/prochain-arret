@@ -46,3 +46,15 @@ export function DailyIcon({ color }: { color: string }) {
     </svg>
   );
 }
+
+/** La ligne : un trait de ligne vertical et ses stations, aux couleurs d'une ligne. */
+export function LineIcon({ color }: { color: string }) {
+  return (
+    <svg width="30" height="30" viewBox="0 0 30 30" className="game-icon">
+      <path d="M15 3v24" stroke={color} strokeWidth="6" strokeLinecap="round" />
+      {[7, 13, 19, 25].map((cy) => (
+        <circle key={cy} className="game-icon__station" cx="15" cy={cy} r="3" />
+      ))}
+    </svg>
+  );
+}

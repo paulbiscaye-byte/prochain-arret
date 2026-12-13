@@ -4,6 +4,7 @@ import { sessionScore, type Session } from '../domain/session';
 import { shareText } from '../domain/share';
 import type { ScopedNetwork } from '../domain/scope';
 import { announce } from '../ui/announce';
+import { SHARE_MESSAGES, shareResult } from '../ui/shareResult';
 import { countLabel, scoreLabel, streakLabel } from '../ui/labels';
 import { LinePill } from '../ui/LinePill';
 import { PrimaryButton } from '../ui/PrimaryButton';
@@ -23,51 +24,12 @@ interface ResultsScreenProps {
   timeLimit?: number;
   /** Absent pour le défi du jour : une seule partie par jour. */
   onReplay?: () => void;
+  /** Un bouton de plus, après « Partager » : « Jouer La ligne 7 » (Focus ligne). */
+  extra?: { label: string; onClick: () => void };
   onHome: () => void;
 }
 
-/** Partage : menu du téléphone s'il existe, sinon presse-papiers. */
-async function shareResult(text: string): Promise<'partage' | 'copie' | 'annule' | 'echec'> {
-  if (typeof navigator.share === 'function' && (navigator.canShare?.({ text }) ?? true)) {
-    try {
-      await navigator.share({ text });
-      return 'partage';
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return 'annule';
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(text);
-    return 'copie';
-  } catch {
-    return copyWithSelection(text) ? 'copie' : 'echec';
-  }
-}
-
-/** Copie de secours, quand le presse-papiers moderne est refusé (page non sécurisée, vieux navigateur). */
-function copyWithSelection(text: string): boolean {
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.setAttribute('readonly', '');
-  area.style.position = 'fixed';
-  area.style.opacity = '0';
-  document.body.append(area);
-  area.select();
-  try {
-    return document.execCommand('copy');
-  } catch {
-    return false;
-  } finally {
-    area.remove();
-  }
-}
-
 const VERDICT_LABELS = { juste: 'Juste', presque: 'Presque', faux: 'Raté' } as const;
-
-const SHARE_MESSAGES = {
-  copie: 'Résultat copié. Colle-le dans un message.',
-  echec: 'Impossible de partager ou de copier le résultat.',
-} as const;
 
 /** Fin de partie (docs/jeux.md, Fin de partie ; docs/design.md, Écrans). */
 export function ResultsScreen({
@@ -79,6 +41,7 @@ export function ResultsScreen({
   note,
   timeLimit,
   onReplay,
+  extra,
   onHome,
 }: ResultsScreenProps) {
   const [shareNote, setShareNote] = useState<string | null>(null);
@@ -198,6 +161,11 @@ export function ResultsScreen({
         ) : (
           // Sans « Rejouer », partager devient le bouton principal.
           <PrimaryButton onClick={() => void onShare()}>Partager</PrimaryButton>
+        )}
+        {extra && (
+          <button type="button" className="results__button" onClick={extra.onClick}>
+            {extra.label}
+          </button>
         )}
         <button type="button" className="results__button" onClick={onHome}>
           Accueil

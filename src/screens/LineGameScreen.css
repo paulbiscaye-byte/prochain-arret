@@ -1,0 +1,134 @@
+/* La ligne (maquette 4) : en-tête, plan qui défile dans sa boîte, champ au-dessus du clavier.
+   L'écran reprend la mise en page de la partie de quiz (.quiz, .quiz__inner, .quiz__foot). */
+.line-game__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.line-game__quit {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.line-game__quit path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.line-game__title {
+  margin: 0;
+  font: 700 1.375rem/1.1 var(--font-sign);
+  white-space: nowrap;
+}
+
+.line-game__count {
+  margin-left: auto;
+  text-align: right;
+}
+
+.line-game__count p {
+  margin: 0;
+}
+
+.line-game__found {
+  font: 700 1.25rem/1 var(--font-sign);
+  white-space: nowrap;
+}
+
+.line-game__clock {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  color: var(--muted);
+  font: 500 0.8125rem/1 var(--font-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Lien « Je sèche » : zone tactile de 44 px, dessinée comme un lien. */
+.line-game__giveup {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px -4px -12px 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 0.8125rem/1 var(--font-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.line-game__quit:focus-visible,
+.line-game__giveup:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: -3px;
+}
+
+/* Le plan prend la place qui reste entre l'en-tête et le champ. */
+.line-game__plan {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.line-game__plan > .line-diagram {
+  flex: 1;
+}
+
+.line-game__notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.line-game__field.is-shaking-0 {
+  animation: shake 200ms ease-out;
+}
+
+/* Même tremblement sous un autre nom : changer de nom relance l'animation. */
+.line-game__field.is-shaking-1 {
+  animation: shake-again 200ms ease-out;
+}
+
+@keyframes shake-again {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+/* Écran de fin : le plan entier, stations révélées en gris, dans une boîte qui défile. */
+.line-game__results-plan {
+  display: flex;
+  flex-direction: column;
+  height: min(60vh, 520px);
+  padding: 8px 0;
+  border: 1.5px solid var(--edge);
+  border-radius: 14px;
+}
+
+.line-game__results-plan > .line-diagram {
+  flex: 1;
+}

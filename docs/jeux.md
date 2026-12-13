@@ -250,7 +250,7 @@ Chaque type est un générateur qui reçoit le réseau (filtré sur le périmèt
 - **Remplacements** : une Q7 impossible devient une Q5 ; en Saisie, Q6 n'existe pas et devient aussi une Q5 (la plus grosse part du jeu), et Q8 n'existe pas, donc la dernière part est toujours une Q4. S'il n'y a plus rien, un autre type du jeu.
 - **Q5 en double** : « après Crimée » vers l'un ou l'autre terminus d'une fourche est la même question, posée une seule fois.
 - **Feuille de lancement** : « Ma ligne » (la dernière ligne jouée) seule en haut, déjà choisie, puis « Autres lignes » dans l'ordre du réseau. Sans « Ma ligne », aucune ligne n'est choisie et le bouton dit « Choisis une ligne ». La ligne devient « Ma ligne » au toucher de « Jouer ». Le record affiché est celui de la ligne choisie.
-- **Fin** : en plus de l'écran de fin habituel, « Tu maîtrises {k} des {n} stations de la {L} » et un bouton « Jouer La ligne {L} ». Le nom du jeu porte le numéro de la ligne (« Focus ligne 7 »), sur l'écran de fin et dans le texte partagé. Le bouton « Jouer La ligne {L} » arrive avec le jeu La ligne (T4.4) : pas de bouton vers un jeu absent.
+- **Fin** : en plus de l'écran de fin habituel, « Tu maîtrises {k} des {n} stations de la {L} » et un bouton « Jouer La ligne {L} » (sous « Partager »), qui lance La ligne sur la même ligne et en fait sa « Ma ligne ». Le nom du jeu porte le numéro de la ligne (« Focus ligne 7 »), sur l'écran de fin et dans le texte partagé.
 
 ### 4. Quiz express (phase 4)
 
@@ -265,14 +265,16 @@ Chaque type est un générateur qui reçoit le réseau (filtré sur le périmèt
 
 ### 5. La ligne (phase 4)
 
-- **Départ** : écran de choix de ligne. Chaque pastille affiche le record du joueur (« 21/38 »).
+- **Départ** : le choix de la ligne se fait dans la feuille de lancement, comme pour Focus ligne (« Ma ligne » en premier, mémorisée au toucher de « Jouer »). Chaque pastille déjà jouée affiche le record du joueur dessous (« 21/38 »), et la feuille affiche le record de la ligne choisie : « Record : 21 / 38 en 06:12 ». Adresse de la partie : `/ligne/M7`.
 - **Écran** : écran 4 de la maquette.
-  - En haut : la pastille, le nom de la ligne, le compteur « trouvées / total », le chrono et le lien « Je sèche ».
+  - En haut : ✕, la pastille, le nom de la ligne, le compteur « trouvées / total », le chrono et le lien « Je sèche ». Le chrono se calcule sur l'heure réelle : il continue si l'appli passe en arrière-plan.
+  - ✕ (ou le bouton retour) demande « Quitter ? Cette partie ne sera pas comptée. » ; « Je sèche » demande aussi confirmation (« Les stations manquantes seront révélées »), car il finit la partie (choix fait en T4.4, à valider par Paul).
   - Au milieu : le plan de ligne vertical (voir [design.md](design.md#plan-de-ligne)). Chaque station est une case vide (barre grisée) jusqu'à ce qu'elle soit trouvée. Le plan défile pour montrer la dernière station trouvée.
   - En bas : le champ de saisie, toujours visible au-dessus du clavier.
 - **Saisie et validation** :
   - Pas d'autocomplétion : elle donnerait les réponses.
-  - Une proposition est **validée automatiquement** dès que le texte normalisé correspond exactement à une station de la ligne pas encore trouvée. Sinon, on valide avec la touche Entrée.
+  - Une proposition est **validée automatiquement** dès que le texte normalisé correspond exactement au nom ou à un alias d'une station de la ligne pas encore trouvée. Sinon, on valide avec la touche Entrée. Exception : si une autre station de la ligne à trouver commence par ce texte suivi d'un mot, on attend la suite ou la touche Entrée.
+  - Avec la touche Entrée, l'entrée est reconnue parmi **toutes les stations du périmètre** (comme en Saisie), puis on regarde si elle est sur la ligne : « Mairie d'Issy » tapé sur la 7 est donc « pas sur cette ligne », et non une faute pour Mairie d'Ivry.
   - **Normalisation** :
     - minuscules ;
     - accents retirés ;
@@ -282,14 +284,24 @@ Chaque type est un générateur qui reçoit le réseau (filtré sur le périmèt
   - **Alias** :
     - chaque partie d'un nom composé (séparateur « – ») est un alias si elle fait au moins 6 caractères et n'apparaît dans le nom d'**aucune autre** station du réseau. Exemple : « Louis Aragon » pour Villejuif – Louis Aragon, mais pas « Villejuif », partagé par quatre stations, ni « Auteuil » (Porte d'Auteuil, Église d'Auteuil) ;
     - plus des alias manuels (`data/overrides/alias.json`), par exemple « Montparnasse » pour Montparnasse – Bienvenüe.
-  - **Fautes de frappe** : distance d'édition de Damerau-Levenshtein ≤ 1 pour les entrées de 5 à 9 caractères, ≤ 2 à partir de 10. Seulement si **une seule** station de la ligne est à cette distance.
+  - **Fautes de frappe** : distance d'édition de Damerau-Levenshtein ≤ 1 pour les entrées de 5 à 9 caractères, ≤ 2 à partir de 10. Seulement si **une seule** station du périmètre est à la distance la plus petite (règle d'architecture.md, choix de T2.1 à valider par Paul) : on cherche parmi toutes les stations, pas seulement celles de la ligne.
   - **Retours** :
     - **Trouvée** : la case se remplit, une surbrillance aux couleurs de la ligne dure 1,5 s, et si l'entrée a été corrigée on affiche « tapé « tolbiak » ✓ ». Le champ se vide.
     - **Déjà trouvée** : le champ tremble, « Déjà trouvée », et le plan défile jusqu'à la station.
-    - **Pas sur cette ligne** (station existante ailleurs) : « Gare du Nord n'est pas sur la 7 (lignes 4 et 5) ». On ne perd rien : c'est pédagogique.
-    - **Inconnue** : « Station inconnue ».
+    - **Pas sur cette ligne** (station existante ailleurs) : « Gare du Nord n'est pas sur la 7 (lignes 4 et 5) ». On ne perd rien : c'est pédagogique. Le champ se vide.
+    - **Inconnue** : « Station inconnue ». **Plusieurs stations** (mot partagé, comme « villejuif ») : « Plusieurs stations : … Précise ta réponse. », comme en Saisie. Un mot qui n'est pas un alias et ne figure que dans un seul nom (« aragon ») : « Nom incomplet : tape le nom en entier (Villejuif – Louis Aragon). ». Le texte reste dans le champ pour être corrigé.
 - **Fin** : quand toutes les stations sont trouvées, ou avec « Je sèche ». Dans ce cas, les stations manquantes apparaissent en gris clair et chacune compte comme une erreur pour la maîtrise.
-- **Score** : trouvées / total, plus le temps. Le record par ligne est le plus grand nombre de stations trouvées, puis le temps le plus court.
+- **Maîtrise** : une station trouvée compte comme une bonne réponse **tapée**, donc +2 comme en Saisie (choix fait en T4.4, à valider par Paul) ; une station révélée, −1.
+- **Score** : trouvées / total, plus le temps. Le record par ligne est le plus grand nombre de stations trouvées, puis le temps le plus court. Comme pour les autres jeux, la première partie n'est un record que si au moins une station est trouvée.
+- **Écran de fin** : « La ligne 7 », « 21 / 38 » en grand avec « en 06:12 » dessous, le badge « Nouveau record », la série, « Tu maîtrises {k} des {n} stations de la {L} », puis « À revoir : 17 stations » (ou « Aucun oubli ») avec le plan entier, stations révélées en gris. Boutons **Rejouer**, **Partager**, **Accueil**.
+- **Texte partagé** : pas de carrés, puisqu'il n'y a pas de questions :
+
+```
+Prochain arrêt · La ligne 7
+21/38 en 06:12 · série de 5 jours
+https://<adresse du jeu>
+```
+
 - **Cas particuliers** :
   - **Embranchements (7, 13)** : le plan se divise en deux colonnes (voir la maquette).
   - **Boucles (7bis, 10)** : les stations à sens unique sont dessinées sur une petite boucle. Elles comptent comme les autres.

@@ -19,7 +19,9 @@ import {
   timeLeftMs,
 } from '../domain/session';
 import { realNetwork } from '../domain/testing/realNetwork';
-import { gameIds, games } from '.';
+import { games, type QuizGameId } from '.';
+
+const quizGameIds = Object.keys(games) as QuizGameId[];
 
 const net = scopeNetwork(realNetwork, 'base');
 
@@ -47,9 +49,9 @@ it('Correspondances : cocher une ligne rejointe par un couloir reste juste', () 
 });
 
 // Les jeux à deux types en 70 % et 30 % (Terminus, Correspondances).
-const shareGames = gameIds.filter((id) => games[id].mix.length === 2);
+const shareGames = quizGameIds.filter((id) => games[id].mix.length === 2);
 
-describe.each(gameIds)('jeu %s', (id) => {
+describe.each(quizGameIds)('jeu %s', (id) => {
   const config: GameConfig = games[id];
   // Focus ligne : une partie sur chaque ligne, à tour de rôle.
   const lineFor = (seed: number) =>

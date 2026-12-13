@@ -27,10 +27,12 @@ interface PillGridProps {
   onToggle?: (lineId: string) => void;
   /** Taille des pastilles, en pixels. */
   size?: number;
+  /** Petit texte sous certaines pastilles : le record de La ligne (« 21/38 »). */
+  captions?: Record<string, string>;
 }
 
 /** Grille de 4 colonnes de pastilles à toucher (Q3, et Q2 en mode Saisie). */
-export function PillGrid({ label, lines, states, onToggle, size = 54 }: PillGridProps) {
+export function PillGrid({ label, lines, states, onToggle, size = 54, captions }: PillGridProps) {
   return (
     <ul className="pill-grid" aria-label={label}>
       {lines.map((line) => {
@@ -60,6 +62,12 @@ export function PillGrid({ label, lines, states, onToggle, size = 54 }: PillGrid
                 </span>
               )}
             </button>
+            {captions?.[line.id] && (
+              <span className="pill-grid__caption">
+                <span className="visually-hidden">, record{'\u00a0'}: </span>
+                {captions[line.id]}
+              </span>
+            )}
           </li>
         );
       })}

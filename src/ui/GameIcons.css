@@ -12,3 +12,7 @@
 .game-icon__dot {
   fill: var(--ink);
 }
+
+.game-icon__station {
+  fill: var(--bg);
+}

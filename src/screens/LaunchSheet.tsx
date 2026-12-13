@@ -4,7 +4,8 @@ import { NBSP } from '../domain/questions/wording';
 import type { AnswerMode } from '../domain/questions/types';
 import type { ScopedNetwork } from '../domain/scope';
 import type { GameConfig } from '../domain/session';
-import { games, type GameId } from '../games';
+import { clockLabel, lineRecordKey, lineScoreLabel } from '../domain/lineGame';
+import { games, isQuizGame, type GameId } from '../games';
 import { useProgress } from '../state/progress';
 import { setGameLine, setGameMode, useSettings } from '../state/settings';
 import { parisDay } from '../domain/streak';
@@ -29,7 +30,8 @@ interface LaunchSheetProps {
 
 /**
  * Feuille de lancement (docs/jeux.md, Lancement d'un jeu) : nom, explication, record,
- * réglages du jeu mémorisés par jeu (Réponses ; Ligne pour Focus ligne), bouton « Jouer ».
+ * réglages du jeu mémorisés par jeu (Réponses ; Ligne pour Focus ligne et La ligne), bouton
+ * « Jouer ».
  */
 export function LaunchSheet({ gameId, net, open, onClose }: LaunchSheetProps) {
   const navigate = useNavigate();
@@ -37,7 +39,8 @@ export function LaunchSheet({ gameId, net, open, onClose }: LaunchSheetProps) {
   const progress = useProgress();
   const { records } = progress;
   const info = gameInfo(gameId);
-  const config: GameConfig = games[gameId];
+  // La ligne n'est pas un jeu du moteur de questions : pas de mode, un record par ligne.
+  const config: GameConfig | undefined = isQuizGame(gameId) ? games[gameId] : undefined;
   const saved = settings.games[gameId].line;
   // « Ma ligne » : la dernière ligne jouée, si elle est dans le périmètre.
   const myLine = saved && net?.line(saved) ? saved : undefined;
@@ -46,37 +49,51 @@ export function LaunchSheet({ gameId, net, open, onClose }: LaunchSheetProps) {
   const line = picked && net?.line(picked) ? picked : myLine;
   if (!info) return null;
 
-  const perLine = config.perLine;
-  const recordKey = perLine ? (line ? `${perLine.recordPrefix}:${line}` : undefined) : gameId;
+  const perLine = config ? config.perLine !== undefined : true;
+  const recordKey = !config
+    ? line && lineRecordKey(line)
+    : config.perLine
+      ? line && `${config.perLine.recordPrefix}:${line}`
+      : gameId;
   const record = recordKey ? records[recordKey] : undefined;
   const canPlay = !perLine || line !== undefined;
   // Défi du jour : déjà joué aujourd'hui ? On revoit alors l'écran de fin.
-  const doneToday = config.daily ? dailyDone(progress, parisDay(new Date())) : undefined;
+  const doneToday = config?.daily ? dailyDone(progress, parisDay(new Date())) : undefined;
+
+  // La ligne : « 21 / 38 en 06:12 », et sous chaque pastille « 21/38 ».
+  const lineTotal = (id: string) => net?.line(id)?.stationIds.length ?? 0;
+  const recordText = !record
+    ? 'Pas encore de record.'
+    : config
+      ? `Record${NBSP}: ${gameScoreLabel(record.score, config)}`
+      : `Record${NBSP}: ${lineScoreLabel(record.score, lineTotal(line ?? ''))}${record.timeMs === undefined ? '' : ` en ${clockLabel(record.timeMs)}`}`;
+  const captions = config
+    ? undefined
+    : Object.fromEntries(
+        (net?.lines ?? []).flatMap((l) => {
+          const best = records[lineRecordKey(l.id)];
+          return best ? [[l.id, `${best.score}/${l.stationIds.length}`]] : [];
+        }),
+      );
 
   const play = () => {
     if (perLine && line) setGameLine(gameId, line);
-    void navigate(`/jeu/${gameId}`);
+    void navigate(config ? `/jeu/${gameId}` : `/ligne/${line}`);
   };
 
   return (
     <Sheet open={open} onClose={onClose} title={info.name}>
       <p className="launch-sheet__text">{info.explanation}</p>
-      {config.daily ? (
+      {config?.daily ? (
         <p className="launch-sheet__record">
           {doneToday === undefined
             ? 'Pas encore joué aujourd’hui.'
-            : `Fait aujourd’hui${NBSP}: ${scoreLabel(doneToday, config.questionCount)}. Nouveau défi demain.`}
+            : `Fait aujourd’hui${NBSP}: ${scoreLabel(doneToday, config?.questionCount ?? 0)}. Nouveau défi demain.`}
         </p>
       ) : (
-        (!perLine || line) && (
-          <p className="launch-sheet__record">
-            {record
-              ? `Record${NBSP}: ${gameScoreLabel(record.score, config)}`
-              : 'Pas encore de record.'}
-          </p>
-        )
+        (!perLine || line) && <p className="launch-sheet__record">{recordText}</p>
       )}
-      {config.modes.length > 1 && (
+      {config && config.modes.length > 1 && (
         <div className="launch-sheet__setting">
           <p className="launch-sheet__label" aria-hidden="true">
             Réponses
@@ -89,7 +106,15 @@ export function LaunchSheet({ gameId, net, open, onClose }: LaunchSheetProps) {
           />
         </div>
       )}
-      {perLine && net && <LinePicker net={net} myLine={myLine} picked={line} onPick={setPicked} />}
+      {perLine && net && (
+        <LinePicker
+          net={net}
+          myLine={myLine}
+          picked={line}
+          onPick={setPicked}
+          captions={captions}
+        />
+      )}
       <PrimaryButton onClick={play} disabled={!canPlay}>
         {!canPlay ? 'Choisis une ligne' : doneToday !== undefined ? 'Revoir mes réponses' : 'Jouer'}
       </PrimaryButton>
@@ -102,10 +127,12 @@ interface LinePickerProps {
   myLine?: string;
   picked?: string;
   onPick: (lineId: string) => void;
+  /** La ligne : le record sous chaque pastille (« 21/38 »). */
+  captions?: Record<string, string>;
 }
 
 /** Choix de la ligne : « Ma ligne » en premier, puis toutes les autres dans l'ordre du réseau. */
-function LinePicker({ net, myLine, picked, onPick }: LinePickerProps) {
+function LinePicker({ net, myLine, picked, onPick, captions }: LinePickerProps) {
   const states = picked ? { [picked]: 'selected' as const } : {};
   const mine = myLine ? net.lines.filter((l) => l.id === myLine) : [];
   const others = net.lines.filter((l) => l.id !== myLine);
@@ -116,7 +143,14 @@ function LinePicker({ net, myLine, picked, onPick }: LinePickerProps) {
           <p className="launch-sheet__label" aria-hidden="true">
             Ma ligne
           </p>
-          <PillGrid label="Ma ligne" lines={mine} states={states} onToggle={onPick} size={44} />
+          <PillGrid
+            label="Ma ligne"
+            lines={mine}
+            states={states}
+            onToggle={onPick}
+            size={44}
+            captions={captions}
+          />
         </div>
       )}
       <div className="launch-sheet__setting">
@@ -129,6 +163,7 @@ function LinePicker({ net, myLine, picked, onPick }: LinePickerProps) {
           states={states}
           onToggle={onPick}
           size={44}
+          captions={captions}
         />
       </div>
     </>

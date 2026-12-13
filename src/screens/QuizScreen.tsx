@@ -18,14 +18,14 @@ import {
   type GameConfig,
   type Session,
 } from '../domain/session';
-import { NBSP, shortLine } from '../domain/questions/wording';
+import { NBSP, ofLine } from '../domain/questions/wording';
 import { isMastered } from '../domain/mastery';
 import { displayedStreak, parisDay } from '../domain/streak';
-import { games } from '../games';
+import { games, isQuizGame, LINE_GAME_ID } from '../games';
 import { useNetwork } from '../state/network';
 import { saveDailyAnswers, saveFinishedGame } from '../state/progress';
 import { appStore } from '../state/store';
-import { useSettings } from '../state/settings';
+import { setGameLine, useSettings } from '../state/settings';
 import { AnswerSlots } from '../ui/AnswerSlots';
 import { announce } from '../ui/announce';
 import { AttemptNotice } from '../ui/AttemptNotice';
@@ -110,12 +110,14 @@ export function QuizScreen() {
   const state = useNetwork();
   const settings = useSettings();
   const goHome = useGoHome();
+  const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>({ kind: 'playing', round: 0 });
   // Défi du jour : le jour est fixé à l'ouverture de l'écran (une partie commencée avant
   // minuit reste celle de ce jour-là).
   const [today] = useState(() => parisDay(new Date()));
 
-  if (!info) return <Navigate to="/" replace />;
+  // La ligne a son propre écran (/ligne/:lineId).
+  if (!info || !isQuizGame(info.id)) return <Navigate to="/" replace />;
   if (state.status !== 'ready') {
     return (
       <main className="quiz quiz--message">
@@ -183,12 +185,24 @@ export function QuizScreen() {
         timeLimit={config.timeLimit}
         note={
           lineObj
-            ? `Tu maîtrises ${mastered} des ${lineStations.length}${NBSP}stations de ${shortLine(lineObj)}.`
+            ? `Tu maîtrises ${mastered} des ${lineStations.length}${NBSP}stations ${ofLine(lineObj)}.`
             : day
               ? 'Nouveau défi demain.'
               : undefined
         }
         onReplay={day ? undefined : () => setPhase({ kind: 'playing', round: phase.round + 1 })}
+        // Focus ligne : on enchaîne sur La ligne, avec la même ligne (qui devient « Ma ligne »).
+        extra={
+          lineObj
+            ? {
+                label: `Jouer La ligne ${lineObj.label}`,
+                onClick: () => {
+                  setGameLine(LINE_GAME_ID, lineObj.id);
+                  void navigate(`/ligne/${lineObj.id}`, { replace: true });
+                },
+              }
+            : undefined
+        }
         onHome={goHome}
       />
     );

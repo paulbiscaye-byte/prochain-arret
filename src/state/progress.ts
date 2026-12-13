@@ -3,6 +3,7 @@
 // Seule exception : les réponses du défi du jour, gardées une à une (`saveDailyAnswers`).
 
 import { useStore } from 'zustand';
+import { recordLineGame, type LineGame } from '../domain/lineGame';
 import { dailyResult, recordFinishedGame, type Progress, type Session } from '../domain/session';
 import { parisDay } from '../domain/streak';
 import { defaultProgress } from './persisted';
@@ -23,6 +24,17 @@ export function saveFinishedGame(
     session,
     parisDay(now),
   );
+  store.setState({ progress });
+  return newRecord;
+}
+
+/** La ligne : enregistre une partie finie (tout trouvé, ou « Je sèche »). `true` si record. */
+export function saveLineGame(
+  game: LineGame,
+  now: Date = new Date(),
+  store: AppStore = appStore,
+): boolean {
+  const { progress, newRecord } = recordLineGame(store.getState().progress, game, parisDay(now));
   store.setState({ progress });
   return newRecord;
 }

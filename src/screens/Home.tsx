@@ -65,7 +65,7 @@ interface HomeViewProps {
   extendedAvailable: boolean;
   onScope: (scope: Scope) => void;
   onOpenGame: (game: GameId) => void;
-  /** Ligne choisie pour un jeu (Focus ligne), pour son dessin. */
+  /** Ligne choisie pour un jeu (Focus ligne, La ligne), pour son dessin. */
   gameLine?: (game: GameId) => string | undefined;
 }
 

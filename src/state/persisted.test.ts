@@ -55,6 +55,7 @@ describe('état enregistré', () => {
         'focus-ligne': { mode: 'choix' },
         'quiz-express': { mode: 'choix' },
         'defi-du-jour': { mode: 'choix' },
+        'la-ligne': { mode: 'choix' },
       },
     });
     expect(store.getState().progress.played).toBe(0);
@@ -69,6 +70,7 @@ describe('état enregistré', () => {
     setGameMode('correspondances', 'saisie', first);
     // « Ma ligne » de Focus ligne est mémorisée (roadmap T4.1).
     setGameLine('focus-ligne', 'M7', first);
+    setGameLine('la-ligne', 'M10', first);
     expect([...storage.data.keys()]).toEqual([STORAGE_KEY]);
     expect(JSON.parse(storage.data.get(STORAGE_KEY)!).version).toBe(PERSIST_VERSION);
 
@@ -83,7 +85,25 @@ describe('état enregistré', () => {
         'focus-ligne': { mode: 'choix', line: 'M7' },
         'quiz-express': { mode: 'choix' },
         'defi-du-jour': { mode: 'choix' },
+        'la-ligne': { mode: 'choix', line: 'M10' },
       },
+    });
+  });
+
+  it('La ligne : le temps du record est gardé seulement s’il est valide', () => {
+    const { progress } = cleanPersisted({
+      progress: {
+        records: {
+          'ligne:M7': { score: 21, timeMs: 372_000, day: '2026-12-14' },
+          'ligne:M1': { score: 3, timeMs: 'vite', day: '2026-12-14' },
+          'ligne:M2': { score: 3, timeMs: -5, day: '2026-12-14' },
+        },
+      },
+    });
+    expect(progress.records).toEqual({
+      'ligne:M7': { score: 21, timeMs: 372_000, day: '2026-12-14' },
+      'ligne:M1': { score: 3, day: '2026-12-14' },
+      'ligne:M2': { score: 3, day: '2026-12-14' },
     });
   });
 

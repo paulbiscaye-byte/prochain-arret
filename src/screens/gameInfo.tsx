@@ -6,7 +6,13 @@ import { NBSP } from '../domain/questions/wording';
 import type { ScopedNetwork } from '../domain/scope';
 import { games, type GameId } from '../games';
 import type { Progress } from '../domain/session';
-import { CorrespondancesIcon, DailyIcon, ExpressIcon, TerminusIcon } from '../ui/GameIcons';
+import {
+  CorrespondancesIcon,
+  DailyIcon,
+  ExpressIcon,
+  LineIcon,
+  TerminusIcon,
+} from '../ui/GameIcons';
 import { scoreLabel } from '../ui/labels';
 import { LinePill } from '../ui/LinePill';
 
@@ -101,6 +107,19 @@ export const gameList: GameInfo[] = [
     explanation: `Un peu de tout, sur toutes les lignes. Réponds au plus de questions possible en 60${NBSP}secondes.`,
     level: 'Mixte',
     icon: (net) => <ExpressIcon color={hubColors(net)[1]} />,
+  },
+  {
+    id: 'la-ligne',
+    name: 'La ligne',
+    description: 'Cite toutes les stations',
+    explanation: `Tape toutes les stations de la ligne de ton choix, sans propositions. Les petites fautes de frappe sont tolérées.`,
+    level: 'Expert',
+    // Le trait aux couleurs de « Ma ligne », sinon de la ligne la plus ramifiée.
+    icon: (net, line) => (
+      <LineIcon
+        color={((line ? net.line(line) : undefined) ?? mostForked(net))?.color ?? 'currentColor'}
+      />
+    ),
   },
 ];
 

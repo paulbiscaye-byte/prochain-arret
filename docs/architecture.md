@@ -55,6 +55,7 @@
 │  │  ├─ geo.ts               distance à vol d'oiseau entre deux stations (Q6)
 │  │  ├─ lineLayout.ts        mise en page d'un plan de ligne : tronc, fourche, boucle
 │  │  ├─ daily.ts             défi du jour : graine tirée de la date, « 14 décembre »
+│  │  ├─ lineGame.ts          La ligne : entrées, fin, record par ligne (trouvées puis temps)
 │  │  ├─ questions/
 │  │  │  ├─ types.ts          Question, Answer, Verdict
 │  │  │  ├─ registry.ts       id → générateur, modes où chaque type existe (`typeModes`)
@@ -67,7 +68,8 @@
 │  │  ├─ saisie.ts            une entrée tapée en Saisie : trouvée, fausse (avec son message), déjà donnée, inconnue, ambiguë
 │  │  ├─ share.ts             texte partagé en fin de partie
 │  │  └─ testing/realNetwork.ts  le vrai network.json, pour les tests seulement
-│  ├─ games/                  une configuration par jeu (types, proportions, chrono, modes permis)
+│  ├─ games/                  une configuration par jeu (types, proportions, chrono, modes permis) ;
+│  │                          La ligne n'en a pas (`LINE_GAME_ID`), mais elle a ses réglages (`GameId`)
 │  ├─ state/
 │  │  ├─ network.ts           téléchargement unique du réseau (`fetch`) et hook useNetwork
 │  │  ├─ persisted.ts         format enregistré, valeurs par défaut, remise en ordre, migrations
@@ -78,7 +80,8 @@
 │  │                          AnswerSlots, TextAnswerField, LineDiagram, ProgressMap, QuizBar,
 │  │                          FeedbackPanel, GameCard, GameIcons, SegmentedControl, Sheet,
 │  │                          PageHeader…), useKeyboardViewport (clavier du téléphone),
-│  │                          vibrate, UpdateBanner (bandeau de mise à jour)
+│  │                          vibrate, shareResult (partage ou copie du résultat),
+│  │                          UpdateBanner (bandeau de mise à jour)
 │  ├─ screens/                Home, LaunchSheet, QuizScreen (et quizStates : états des
 │  │                          propositions, bouton « Valider »), LineGameScreen, ResultsScreen,
 │  │                          SettingsScreen, AboutScreen, DevComponents ; gameInfo (nom,
@@ -175,7 +178,7 @@ interface Persisted {
   };
   progress: {
     mastery: Record<string, number>;   // "station:chatelet" | "terminus:M7" → 0..3
-    records: Record<string, BestScore>; // "terminus" | "focus:M7" | "ligne:M7" → { score, day }
+    records: Record<string, BestScore>; // "terminus" | "focus:M7" | "ligne:M7" → { score, day, timeMs? }
     streak: { current: number; best: number; lastDay: string }; // jour à Paris, "2026-12-02"
     played: number;
     daily?: { day: string; keys: string[]; answers: string[][]; score: number; done: boolean }; // défi du jour en cours ou fini
@@ -183,6 +186,7 @@ interface Persisted {
 }
 ```
 
+- **La ligne** : son record (`ligne:M7`) garde aussi `timeMs`, le temps de la partie, qui départage deux parties avec autant de stations trouvées. Un `timeMs` invalide est retiré à la relecture.
 - **Format réel** : un seul magasin Zustand (`state/store.ts`), lu par `useSettings` et `useProgress`. Zustand écrit `{ "state": { settings, progress }, "version": 1 }` sous la clé `prochain-arret` : le numéro de version est donc à côté de l'état, pas dans un champ `v`.
 - **Relecture** : ce qui est relu est toujours remis en ordre (`cleanPersisted`) : une valeur invalide reprend sa valeur par défaut, sans erreur.
 - **Migrations** : une fonction par version (`migrate1to2`…). Les identifiants inconnus (station disparue) sont ignorés sans erreur.

@@ -117,10 +117,17 @@ function cleanProgress(raw: unknown): Progress {
     ),
   );
   const records = Object.fromEntries(
-    Object.entries(isObj(raw.records) ? raw.records : {}).filter(
-      (e): e is [string, BestScore] =>
-        isObj(e[1]) && typeof e[1].score === 'number' && e[1].score >= 0 && isDay(e[1].day),
-    ),
+    Object.entries(isObj(raw.records) ? raw.records : {})
+      .filter(
+        (e): e is [string, BestScore] =>
+          isObj(e[1]) && typeof e[1].score === 'number' && e[1].score >= 0 && isDay(e[1].day),
+      )
+      .map(([key, r]): [string, BestScore] => {
+        // Le temps (La ligne) n'est gardé que s'il est valide.
+        const best: BestScore = { score: r.score, day: r.day };
+        if (isCount(r.timeMs)) best.timeMs = r.timeMs;
+        return [key, best];
+      }),
   );
   const progress: Progress = {
     mastery,
