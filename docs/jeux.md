@@ -65,7 +65,7 @@ Règles propres à la Saisie :
 - **Les candidats** pour reconnaître une entrée sont les stations du périmètre. On peut ainsi expliquer une erreur : « Porte de la Villette est bien sur la 7, mais pas au bout. »
 - **Une station réelle mais fausse** compte comme une erreur. **Une entrée qui n'est aucune station** ne compte pas (« Station inconnue »).
 - **La question s'arrête à la deuxième erreur**, ou quand toutes les réponses sont trouvées. « Passer » l'abandonne.
-- **Score** : même logique qu'en Choix. Juste = tout trouvé sans erreur. Presque = tout trouvé avec une erreur, ou un seul oubli sans erreur. Sinon faux.
+- **Score** : même logique qu'en Choix. Juste = tout trouvé sans erreur. Presque = tout trouvé avec une erreur, ou un seul oubli sans erreur à condition d'avoir trouvé au moins une réponse (passer une question à une seule réponse, comme Q4, est faux). Sinon faux.
 - **Maîtrise** : une bonne réponse en Saisie vaut **+2** au lieu de +1.
 
 ### Score
@@ -73,8 +73,10 @@ Règles propres à la Saisie :
 | Format de réponse | Juste | « Presque » | Faux |
 |---|---|---|---|
 | Choix unique | 1 pt | — | 0 |
-| Choix multiple (terminus, lignes d'une station) | 1 pt si l'ensemble est exact | 0,5 pt s'il y a exactement une erreur (un oubli **ou** un en trop) | 0 |
+| Choix multiple (terminus, lignes d'une station) | 1 pt si l'ensemble est exact | 0,5 pt s'il y a exactement une erreur (un oubli **ou** un en trop) et au moins une bonne réponse | 0 |
 
+- **Quand il faut toucher exactement n propositions** (Q1, Q2 à plusieurs lignes), une proposition fausse prend forcément la place d'une juste : cet échange compte pour **une** erreur, donc « presque ».
+- **Proportions d'un jeu** (70 % et 30 %) : ce sont des quotas, arrondis au plus fort reste. Une partie de Terminus a toujours 7 Q1 et 3 Q2, dans un ordre mélangé. Si un type n'a plus de question sûre, la session prend un autre type du jeu.
 - Le score d'une partie est sur 10 et s'affiche avec les demi-points : « 7,5 / 10 ».
 - On garde le **meilleur score** de chaque jeu, et pour Focus ligne de chaque ligne.
 

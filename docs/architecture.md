@@ -58,10 +58,13 @@
 │  │  ├─ session.ts           déroulé d'une partie : file de questions, réponses, score
 │  │  ├─ scoring.ts           juste, presque, faux ; points
 │  │  ├─ mastery.ts           niveaux de maîtrise, poids de tirage, pourcentage
+│  │  ├─ streak.ts            série de jours, jour à Paris
 │  │  └─ testing/realNetwork.ts  le vrai network.json, pour les tests seulement
 │  ├─ games/                  une configuration par jeu (types, proportions, chrono, modes permis)
 │  ├─ state/
 │  │  ├─ network.ts           téléchargement unique du réseau (`fetch`) et hook useNetwork
+│  │  ├─ persisted.ts         format enregistré, valeurs par défaut, remise en ordre, migrations
+│  │  ├─ store.ts             le magasin Zustand unique, enregistré dans localStorage
 │  │  ├─ settings.ts          réseau, thème, vibrations, réglages par jeu
 │  │  └─ progress.ts          maîtrise, records, série
 │  ├─ ui/                     composants (LinePill, StationPlate, OptionButton, PillGrid,
@@ -148,7 +151,6 @@ Une clé dans `localStorage`, versionnée :
 
 ```ts
 interface Persisted {
-  v: 1;
   settings: {
     scope: 'base' | 'etendu';
     theme: 'jour' | 'nuit' | 'auto';   // 'jour' par défaut
@@ -157,15 +159,17 @@ interface Persisted {
   };
   progress: {
     mastery: Record<string, number>;   // "station:chatelet" | "terminus:M7" → 0..3
-    records: Record<string, Record>;   // "terminus" | "focus:M7" | "ligne:M7" → meilleur résultat
+    records: Record<string, BestScore>; // "terminus" | "focus:M7" | "ligne:M7" → { score, day }
     streak: { current: number; best: number; lastDay: string }; // jour à Paris, "2026-12-02"
     played: number;
   };
 }
 ```
 
+- **Format réel** : un seul magasin Zustand (`state/store.ts`), lu par `useSettings` et `useProgress`. Zustand écrit `{ "state": { settings, progress }, "version": 1 }` sous la clé `prochain-arret` : le numéro de version est donc à côté de l'état, pas dans un champ `v`.
+- **Relecture** : ce qui est relu est toujours remis en ordre (`cleanPersisted`) : une valeur invalide reprend sa valeur par défaut, sans erreur.
 - **Migrations** : une fonction par version (`migrate1to2`…). Les identifiants inconnus (station disparue) sont ignorés sans erreur.
-- **Écriture** à chaque fin de question, pas à chaque frappe.
+- **Écriture** : les réglages à chaque changement ; la progression seulement à la fin d'une partie terminée (une partie abandonnée ne compte pas), jamais à chaque frappe.
 - **Sauvegarde** : un bouton « Exporter ma progression » (fichier JSON) dans les Réglages, et l'import correspondant. On l'ajoute en phase 3, car c'est le seul moyen de changer de téléphone sans compte.
 
 ## Hors ligne et mises à jour

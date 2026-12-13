@@ -1,0 +1,162 @@
+// Déroulé d'une partie de quiz (docs/jeux.md, Partie, Score, Maîtrise et progression, Série) :
+// file de questions, réponses, score, puis ce que la partie terminée change à la progression.
+
+import { applyOutcome, weightsFrom, type Mastery } from './mastery';
+import { generators } from './questions/registry';
+import type { Answer, AnswerMode, Question, QuestionTypeId, Verdict } from './questions/types';
+import type { Rng } from './rng';
+import { judge, POINTS } from './scoring';
+import type { ScopedNetwork } from './scope';
+import { extendStreak, type Streak } from './streak';
+
+/** Configuration d'un jeu du moteur de questions (src/games/). */
+export interface GameConfig {
+  id: string;
+  /** Types de questions et leur part, ex. 70 % de Q1 et 30 % de Q2. */
+  mix: readonly { type: QuestionTypeId; share: number }[];
+  /** Nombre de questions d'une partie. */
+  questionCount: number;
+  modes: readonly AnswerMode[];
+}
+
+/** Meilleur résultat d'un jeu. */
+export interface BestScore {
+  score: number;
+  /** Jour à Paris où il a été fait. */
+  day: string;
+}
+
+/** La progression du joueur (docs/architecture.md, État persistant). */
+export interface Progress {
+  mastery: Mastery;
+  records: Record<string, BestScore>;
+  streak: Streak;
+  played: number;
+}
+
+export interface QuestionResult {
+  answer: Answer;
+  verdict: Verdict;
+  points: number;
+}
+
+export interface Session {
+  gameId: string;
+  mode: AnswerMode;
+  questions: Question[];
+  /** Un résultat par question répondue, dans l'ordre. */
+  results: QuestionResult[];
+}
+
+/**
+ * Nombre de questions de chaque type : les parts arrondies au plus fort reste, pour que la
+ * somme fasse toujours `count` (70 % et 30 % de 10 → 7 et 3).
+ */
+export function typeQuotas(config: GameConfig): Map<QuestionTypeId, number> {
+  const total = config.mix.reduce((sum, m) => sum + m.share, 0);
+  const raw = config.mix.map((m) => ({
+    type: m.type,
+    exact: (m.share / total) * config.questionCount,
+  }));
+  const quotas = new Map(raw.map((r) => [r.type, Math.floor(r.exact)]));
+  let left = config.questionCount - [...quotas.values()].reduce((a, b) => a + b, 0);
+  for (const r of [...raw].sort((a, b) => (b.exact % 1) - (a.exact % 1))) {
+    if (left-- <= 0) break;
+    quotas.set(r.type, quotas.get(r.type)! + 1);
+  }
+  return quotas;
+}
+
+/**
+ * Prépare les questions d'une partie, toutes différentes. Les types sont mélangés ; si un
+ * type n'a plus rien de sûr à proposer, on essaie les autres types du jeu. La partie peut
+ * donc compter moins de questions si le réseau est trop petit.
+ */
+export function createSession(params: {
+  config: GameConfig;
+  net: ScopedNetwork;
+  mode: AnswerMode;
+  rng: Rng;
+  mastery: Mastery;
+  line?: string;
+}): Session {
+  const { config, net, mode, rng, mastery, line } = params;
+  if (!config.modes.includes(mode)) throw new Error(`${config.id} : mode ${mode} non permis`);
+  const plan = rng.shuffle(
+    [...typeQuotas(config)].flatMap(([type, n]) => Array<QuestionTypeId>(n).fill(type)),
+  );
+  const byShare = [...config.mix].sort((a, b) => b.share - a.share).map((m) => m.type);
+
+  const exclude = new Set<string>();
+  const weights = weightsFrom(mastery);
+  const questions: Question[] = [];
+  for (const wanted of plan) {
+    for (const type of [wanted, ...byShare.filter((t) => t !== wanted)]) {
+      const q = generators[type]({ net, rng, mode, line, weights, exclude });
+      if (q !== null && !exclude.has(q.key)) {
+        exclude.add(q.key);
+        questions.push(q);
+        break;
+      }
+    }
+  }
+  return { gameId: config.id, mode, questions, results: [] };
+}
+
+/** La question en cours, ou `undefined` si la partie est finie. */
+export function currentQuestion(session: Session): Question | undefined {
+  return session.questions[session.results.length];
+}
+
+export function isFinished(session: Session): boolean {
+  return session.results.length >= session.questions.length;
+}
+
+/** Répond à la question en cours. « Passer » en Saisie : les stations tapées jusque-là. */
+export function answerCurrent(session: Session, answer: Answer): Session {
+  const question = currentQuestion(session);
+  if (!question) throw new Error('La partie est déjà finie.');
+  const verdict = judge(question, answer);
+  const result = { answer, verdict, points: POINTS[verdict.outcome] };
+  return { ...session, results: [...session.results, result] };
+}
+
+/** Score sur 10, avec les demi-points. */
+export function sessionScore(session: Session): number {
+  return session.results.reduce((sum, r) => sum + r.points, 0);
+}
+
+/**
+ * Ce qu'une partie terminée change à la progression : maîtrise de chaque sujet, record du
+ * jeu, série de jours et nombre de parties. Une partie abandonnée ne compte pas.
+ */
+export function recordFinishedGame(
+  progress: Progress,
+  session: Session,
+  today: string,
+): { progress: Progress; newRecord: boolean } {
+  if (!isFinished(session)) throw new Error('Une partie non terminée ne compte pas.');
+  if (session.questions.length === 0) throw new Error('Une partie sans question ne compte pas.');
+
+  let mastery = progress.mastery;
+  session.results.forEach((r, i) => {
+    mastery = applyOutcome(mastery, session.questions[i].subject, r.verdict.outcome, session.mode);
+  });
+
+  const score = sessionScore(session);
+  const best = progress.records[session.gameId];
+  const newRecord = best === undefined ? score > 0 : score > best.score;
+  const records = newRecord
+    ? { ...progress.records, [session.gameId]: { score, day: today } }
+    : progress.records;
+
+  return {
+    progress: {
+      mastery,
+      records,
+      streak: extendStreak(progress.streak, today),
+      played: progress.played + 1,
+    },
+    newRecord,
+  };
+}
