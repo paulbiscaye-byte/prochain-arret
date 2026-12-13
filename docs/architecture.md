@@ -96,16 +96,27 @@ interface Question {
   prompt: { text: string; plate?: string; pill?: string; hint?: string };
   input:
     | { kind: 'options'; options: Option[]; select: 'one' | { exactly: number } }
-    | { kind: 'pills'; lineIds: string[] }       // grille de pastilles
-    | { kind: 'text'; slots: number; candidates: string[] }; // saisie
+    | { kind: 'pills'; lineIds: string[]; select: 'one' | { exactly: number } | 'any' } // grille de pastilles
+    | { kind: 'text'; slots: number; candidates: string[] }; // saisie : `slots` réponses à trouver parmi `expected`
   expected: string[];            // ids attendus (stations ou lignes)
   tolerated?: string[];          // acceptés sans être exigés (couloirs)
   explain: (v: Verdict) => string;
+  wrongNote?: (stationId: string) => string | null; // Saisie : message pour une station réelle mais fausse
+}
+
+interface Option { id: string; label: string }   // station (son nom) ou ligne (son numéro)
+interface Answer { ids: string[] }               // ids touchés ou reconnus, dans l'ordre
+interface Verdict {
+  outcome: 'juste' | 'presque' | 'faux';         // calculé par scoring.ts
+  found: string[]; missed: string[]; extra: string[];
 }
 
 type Generator = (ctx: GenContext) => Question | null; // null = rien de sûr à proposer
 ```
 
+- `select` de la grille : `'one'` pour Q2 en Saisie, `{ exactly: 2 }` si la station est terminus de deux lignes, `'any'` pour Q3 (on ne dit pas combien de lignes chercher).
+- `slots` vaut en général le nombre de réponses attendues (Q1 : une case par terminus). Pour Q4 en Saisie, `expected` contient **toutes** les stations qui relient les deux lignes et `slots` vaut 1 : n'importe laquelle est juste.
+- Un sujet de poids nul n'est jamais tiré.
 - Chaque générateur renvoie `null` plutôt qu'une question douteuse ([règle commune](jeux.md#catalogue-des-types-de-questions)). La session essaie alors un autre type ou un autre sujet.
 - Les **tests de propriétés** font tourner chaque générateur 1 000 fois avec des graines différentes, sur tout le réseau, et vérifient :
   - qu'au moins une réponse est attendue ;

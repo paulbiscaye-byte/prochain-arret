@@ -153,9 +153,9 @@ Chaque type est un générateur qui reçoit le réseau (filtré sur le périmèt
 
 - **Énoncé** : « {Station} est le terminus de quelle ligne ? »
 - **Réponse** : choix unique parmi 4 pastilles.
-- **Cas particulier** : si la station est terminus de plusieurs lignes (Nation pour la 2 et la 6), la question devient « {Station} est le terminus de quelles lignes ? », en choix multiple.
-- **Leurres** : d'autres lignes qui passent par la station sans y finir, sinon des lignes voisines.
-- **Explication** : « {Station} est le terminus de la ligne {L}, qui va jusqu'à {autre terminus}. »
+- **Cas particulier** : si la station est terminus de plusieurs lignes (Nation pour la 2 et la 6), la question devient « {Station} est le terminus de quelles lignes ? », en choix multiple. Sous-titre : « {n} lignes à trouver. »
+- **Leurres** : d'autres lignes qui passent par la station sans y finir, sinon des lignes voisines (qui croisent la ligne attendue), sinon n'importe quelle autre ligne.
+- **Explication** : « {Station} est le terminus de la ligne {L}, qui va jusqu'à {autre terminus}. » Avec plusieurs lignes : « Nation est le terminus de 2 lignes : la 2, qui va jusqu'à Porte Dauphine et la 6, qui va jusqu'à Charles de Gaulle – Étoile. »
 
 ### Q3 · `lignes-de-station`
 
@@ -170,7 +170,8 @@ Chaque type est un générateur qui reçoit le réseau (filtré sur le périmèt
 - **Énoncé** : « Quelle station relie la ligne {A} et la ligne {B} ? »
 - **Réponse** : choix unique parmi 4 stations.
 - **Génération** : seulement les paires de lignes qui ont **au moins une** station commune. Si elles en ont plusieurs, une seule figure dans les options : les 3 autres options ne doivent relier **pas** A et B.
-- **Leurres** : des stations de A ou de B (mais pas des deux), de préférence des correspondances avec d'autres lignes.
+- **Leurres** : des stations de A ou de B (mais pas des deux), de préférence des correspondances avec d'autres lignes. Jamais une station reliée à l'autre ligne par un couloir (La Chapelle pour la 2 et la 4, par exemple).
+- **En Saisie** : toute station qui relie A et B est juste.
 - **Explication** : « {Station} relie la {A} et la {B}. » Si d'autres stations relient aussi les deux lignes : « Elles se croisent aussi à {autres}. »
 - **Exemple de vérification** : la 4 et la 12 se croisent à Marcadet – Poissonniers **et** à Montparnasse – Bienvenüe.
 
