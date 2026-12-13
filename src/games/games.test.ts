@@ -1,6 +1,7 @@
 // Parties simulées de bout en bout sur le vrai réseau (roadmap T2.3).
 import { describe, expect, it } from 'vitest';
 import type { Answer, Question } from '../domain/questions/types';
+import { dailySeed } from '../domain/daily';
 import { createRng } from '../domain/rng';
 import { scopeNetwork } from '../domain/scope';
 import {
@@ -10,7 +11,10 @@ import {
   currentQuestion,
   isFinished,
   recordFinishedGame,
+  dailyResult,
+  replayAnswers,
   sessionScore,
+  type Session,
   stopSession,
   timeLeftMs,
 } from '../domain/session';
@@ -50,6 +54,8 @@ describe.each(gameIds)('jeu %s', (id) => {
   // Focus ligne : une partie sur chaque ligne, à tour de rôle.
   const lineFor = (seed: number) =>
     config.perLine ? net.lines[seed % net.lines.length].id : undefined;
+  // Défi du jour : un jour fixe (la graine, ici, vient du test).
+  const dayFor = config.daily ? '2026-12-14' : undefined;
 
   const n = config.questionCount;
 
@@ -62,6 +68,7 @@ describe.each(gameIds)('jeu %s', (id) => {
         rng: createRng(seed),
         mastery: {},
         line: lineFor(seed),
+        day: dayFor,
       });
       expect(s.questions).toHaveLength(n);
       expect(new Set(s.questions.map((q) => q.key)).size).toBe(n);
@@ -83,7 +90,15 @@ describe.each(gameIds)('jeu %s', (id) => {
   );
 
   it.each(config.modes)('tout faux ou passé en %s : 0', (mode) => {
-    let s = createSession({ config, net, mode, rng: createRng(9), mastery: {}, line: lineFor(9) });
+    let s = createSession({
+      config,
+      net,
+      mode,
+      rng: createRng(9),
+      mastery: {},
+      line: lineFor(9),
+      day: dayFor,
+    });
     while (!isFinished(s)) {
       const q = currentQuestion(s)!;
       const wrong =
@@ -257,5 +272,88 @@ describe('chrono', () => {
     expect(timeLeftMs(t0, t0 + 120_000, 60)).toBe(0);
     // Une horloge qui recule ne rend pas plus de temps que la durée de la partie.
     expect(timeLeftMs(t0, t0 - 5_000, 60)).toBe(60_000);
+  });
+});
+
+describe('Défi du jour', () => {
+  const config = games['defi-du-jour'];
+  const daily = (day: string, mastery = {}) =>
+    createSession({ config, net, mode: 'choix', rng: createRng(dailySeed(day)), mastery, day });
+  const fingerprint = (s: Session) =>
+    s.questions.map((q) => [
+      q.key,
+      q.input.kind === 'options' || q.input.kind === 'pills' ? JSON.stringify(q.input) : '',
+    ]);
+
+  it('le même défi pour tout le monde le même jour, un autre le lendemain', () => {
+    const a = daily('2026-12-14');
+    // Un autre joueur, qui connaît déjà bien certaines stations : même défi.
+    const b = daily('2026-12-14', { 'station:chatelet': 3, 'terminus:M7': 3 });
+    expect(fingerprint(b)).toEqual(fingerprint(a));
+    expect(fingerprint(daily('2026-12-15'))).not.toEqual(fingerprint(a));
+  });
+
+  it('5 questions, de la plus simple à la plus dure, pendant un an', () => {
+    for (let d = 0; d < 365; d++) {
+      const day = new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
+      const s = daily(day);
+      expect(
+        s.questions.map((q) => q.type),
+        day,
+      ).toEqual([
+        'ligne-du-terminus',
+        'lignes-de-station',
+        'station-entre-lignes',
+        'station-suivante',
+        'intrus',
+      ]);
+    }
+  });
+
+  it('pas de record ; les réponses sont gardées pour revoir l’écran de fin', () => {
+    let s = daily('2026-12-14');
+    while (!isFinished(s)) s = answerCurrent(s, right(currentQuestion(s)!));
+    const empty = {
+      mastery: {},
+      records: {},
+      streak: { current: 0, best: 0, lastDay: '' },
+      played: 0,
+    };
+    const { progress, newRecord } = recordFinishedGame(empty, s, '2026-12-14');
+    expect(newRecord).toBe(false);
+    expect(progress.records).toEqual({});
+    expect(progress.played).toBe(1);
+    expect(progress.daily).toEqual({
+      day: '2026-12-14',
+      keys: s.questions.map((q) => q.key),
+      answers: s.results.map((r) => r.answer.ids),
+      score: 5,
+      done: true,
+    });
+    // On retire le même défi, on rejoue les réponses : même écran de fin.
+    const again = replayAnswers(daily('2026-12-14'), progress.daily!)!;
+    expect(sessionScore(again)).toBe(5);
+    expect(again.results.map((r) => r.verdict)).toEqual(s.results.map((r) => r.verdict));
+    // Un autre défi (données mises à jour dans la journée) : les réponses ne sont pas rejouées.
+    expect(replayAnswers(daily('2026-12-15'), progress.daily!)).toBeNull();
+    expect(replayAnswers(daily('2026-12-14'), { ...progress.daily!, keys: ['x'] })).toBeNull();
+  });
+
+  it('un défi quitté en cours reprend là où il en était', () => {
+    let s = daily('2026-12-14');
+    s = answerCurrent(s, right(currentQuestion(s)!));
+    s = answerCurrent(s, { ids: [] });
+    const partial = dailyResult(s, false);
+    expect(partial).toMatchObject({ done: false, score: 1 });
+    expect(partial.answers).toHaveLength(2);
+    const resumed = replayAnswers(daily('2026-12-14'), partial)!;
+    expect(resumed.results).toHaveLength(2);
+    expect(currentQuestion(resumed)!.key).toBe(s.questions[2].key);
+  });
+
+  it('exige le jour', () => {
+    expect(() =>
+      createSession({ config, net, mode: 'choix', rng: createRng(1), mastery: {} }),
+    ).toThrow();
   });
 });

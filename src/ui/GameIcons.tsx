@@ -34,3 +34,15 @@ export function ExpressIcon({ color }: { color: string }) {
     </svg>
   );
 }
+
+/** Défi du jour : une page de calendrier, l'en-tête aux couleurs d'une ligne. */
+export function DailyIcon({ color }: { color: string }) {
+  return (
+    <svg width="30" height="30" viewBox="0 0 30 30" className="game-icon">
+      <rect className="game-icon__ink" x="5" y="7" width="20" height="18" rx="3" fill="none" />
+      <path d="M5 12.5h20" stroke={color} strokeWidth="5" />
+      <path className="game-icon__ink" d="M10 4.5v5M20 4.5v5" strokeLinecap="round" />
+      <circle className="game-icon__dot" cx="15" cy="19" r="2.5" />
+    </svg>
+  );
+}

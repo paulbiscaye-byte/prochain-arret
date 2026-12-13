@@ -11,8 +11,9 @@ Référence visuelle : [maquette.html](maquette.html). Les données utilisées s
 | **Focus ligne** | Moteur de questions, filtré sur une ligne | Choix ou Saisie | Moyen | Phase 4 |
 | **Quiz express** | Moteur de questions, 60 secondes | Choix ou Saisie | Mixte | Phase 4 |
 | **La ligne** | Saisie libre sur un plan de ligne | On tape | Expert | Phase 4 |
+| **Défi du jour** | Moteur de questions, les mêmes pour tout le monde chaque jour | Choix | Chaque jour | Phase 4 (T4.5) |
 
-Les quatre premiers jeux sont des **réglages du même moteur** : quels types de questions, dans quelles proportions, sur quelles lignes, avec ou sans chrono. Ajouter un jeu de ce genre revient à écrire une configuration (voir `src/games/` dans [architecture.md](architecture.md)).
+Tous les jeux sauf La ligne sont des **réglages du même moteur** : quels types de questions, dans quelles proportions, sur quelles lignes, avec ou sans chrono. Ajouter un jeu de ce genre revient à écrire une configuration (voir `src/games/` dans [architecture.md](architecture.md)).
 
 ---
 
@@ -109,7 +110,7 @@ Le but est d'afficher « 48 % du métro maîtrisé » et de reposer en priorité
 - Le score en grand, et un badge « Nouveau record » si c'est le cas.
 - La série de jours.
 - La liste des questions ratées, chacune avec sa bonne réponse.
-- Les boutons **Rejouer**, **Partager** et **Accueil**.
+- Les boutons **Rejouer**, **Partager** et **Accueil** (sans « Rejouer » pour le Défi du jour ; sans « Partager » pour un Quiz express sans aucune réponse).
 - Le texte partagé suit ce format (on copie dans le presse-papiers, ou on ouvre le menu de partage du téléphone s'il existe) :
 
 ```
@@ -295,6 +296,41 @@ Chaque type est un générateur qui reçoit le réseau (filtré sur le périmèt
 
 ---
 
+### 6. Défi du jour (T4.5)
+
+Ajouté à la demande de Paul (carte blanche sur le contenu) : comme les jeux de mots quotidiens, **tout le monde a le même défi le même jour**, et on compare son résultat en le partageant.
+
+- **Contenu** : 5 questions, toujours dans cet ordre, de la plus simple à la plus dure :
+  1. Q2 · une station terminus, de quelle ligne ?
+  2. Q3 · quelles lignes s'arrêtent à cette station ?
+  3. Q4 · quelle station relie ces deux lignes ?
+  4. Q5 · quelle est la station suivante ?
+  5. Q6 · quel est l'intrus ?
+
+  Si un type ne donne rien de sûr, on prend un autre type de la liste, comme dans les autres jeux.
+- **Les mêmes pour tous** :
+  - les questions sont tirées avec une graine qui vient de la date (le jour à Paris), toujours en mode **Choix** et sur le **Métro** seul, quel que soit le réglage du joueur ;
+  - la maîtrise du joueur ne change pas le tirage (tous les sujets ont le même poids) ;
+  - le défi change à minuit, heure de Paris. Une partie commencée avant minuit reste celle du jour où elle a commencé (la série, elle, compte le jour où la partie finit) ;
+  - **limite connue** : le tirage dépend aussi de la version des données et de l'appli. Un ami qui n'a pas encore touché « Recharger » après une mise à jour peut avoir un autre défi le même jour.
+- **Une seule partie par jour** :
+  - chaque réponse est gardée dès qu'elle est donnée. Quitter en cours de route (✕, retour, appli fermée) ne permet pas de recommencer : en revenant, on reprend à la première question sans réponse, et les réponses déjà données ne changent plus ;
+  - une fois le défi fini, la carte de l'accueil montre « Fait : 4,5 / 5 · nouveau défi demain ». La toucher ouvre la feuille de lancement, dont le bouton « Revoir mes réponses » montre à nouveau l'écran de fin du jour (sans « Rejouer ») ;
+  - les réponses gardées ne sont rejouées que sur le même défi (mêmes questions) : si les données ont changé dans la journée, un message le dit à la place.
+- **Score** : comme les autres quiz, sur 5 avec les demi-points. Pas de record.
+- **Maîtrise et série** : le défi compte pour la maîtrise et pour la série, comme une partie normale.
+- **Écran de fin** : « Défi du 14 décembre », le score, la série, « À revoir », puis **Partager** et **Accueil**, et la phrase « Nouveau défi demain. ».
+- **Texte partagé** :
+
+```
+Prochain arrêt · Défi du 14 décembre
+4,5/5 · série de 3 jours
+🟩🟩🟨🟩🟥
+https://<adresse du jeu>
+```
+
+- **Sur l'accueil** : une carte « Défi du jour » en premier, au-dessus des autres jeux, avec l'étiquette « Chaque jour ».
+
 ## Écrans et navigation
 
 ```
@@ -306,7 +342,7 @@ Accueil ──► Feuille de lancement (réglages du jeu, ligne si besoin) ─�
 
 | Écran | Contenu | Référence |
 |---|---|---|
-| Accueil | Nom et série (en haut à droite), carte de progression, sélecteur de réseau, liste des 5 jeux avec leur niveau. Les jeux pas encore construits sont absents (pas de « bientôt »). | Maquette 1 |
+| Accueil | Nom et série (en haut à droite), carte de progression, sélecteur de réseau, liste des jeux avec leur niveau (le Défi du jour en premier). Les jeux pas encore construits sont absents (pas de « bientôt »). | Maquette 1 |
 | Feuille de lancement | Voir [Lancement d'un jeu](#lancement-dun-jeu). | À dessiner en phase 3 |
 | Partie de quiz | Barre de progression (10 segments), ✕, points, question, réponses, panneau d'explication. | Maquettes 2, 2 bis et 3 |
 | La ligne | Voir ci-dessus. | Maquette 4 |

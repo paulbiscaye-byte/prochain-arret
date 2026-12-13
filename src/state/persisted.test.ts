@@ -54,6 +54,7 @@ describe('état enregistré', () => {
         correspondances: { mode: 'choix' },
         'focus-ligne': { mode: 'choix' },
         'quiz-express': { mode: 'choix' },
+        'defi-du-jour': { mode: 'choix' },
       },
     });
     expect(store.getState().progress.played).toBe(0);
@@ -81,6 +82,7 @@ describe('état enregistré', () => {
         correspondances: { mode: 'saisie' },
         'focus-ligne': { mode: 'choix', line: 'M7' },
         'quiz-express': { mode: 'choix' },
+        'defi-du-jour': { mode: 'choix' },
       },
     });
   });
@@ -192,5 +194,27 @@ describe('sauvegarde de la progression', () => {
       streak: { current: 0, best: 0, lastDay: '' },
       played: 0,
     });
+  });
+});
+
+describe('défi du jour enregistré', () => {
+  it('garde un défi bien formé, écarte un défi abîmé', () => {
+    const daily = {
+      day: '2026-12-14',
+      keys: ['a', 'b', 'c', 'd', 'e'],
+      answers: [['M2'], [], ['nation']],
+      score: 2.5,
+      done: false,
+    };
+    expect(cleanPersisted({ progress: { daily } }).progress.daily).toEqual(daily);
+    for (const bad of [
+      { day: 'hier', answers: [], score: 1 },
+      { day: '2026-12-14', answers: [[3]], score: 1 },
+      { day: '2026-12-14', keys: [], answers: [], score: -1, done: true },
+      { day: '2026-12-14', answers: [], score: 1, done: true },
+      'abc',
+    ]) {
+      expect(cleanPersisted({ progress: { daily: bad } }).progress.daily).toBeUndefined();
+    }
   });
 });

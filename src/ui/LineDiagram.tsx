@@ -70,6 +70,10 @@ export function LineDiagram({ line, stationName, stateOf, highlight, scrollTo }:
     setAbove((a) => (a.count === count && a.found === found ? a : { count, found }));
   };
 
+  // Recalculée après chaque affichage (état des stations, clavier qui s'ouvre) : `measure` ne
+  // change l'état que si le compte change.
+  useEffect(measure);
+
   const scrollToStop = useEffectEvent((id: string) => {
     const el = box.current;
     const li = stops.current.get(id);
@@ -167,8 +171,9 @@ export function LineDiagram({ line, stationName, stateOf, highlight, scrollTo }:
               className="line-diagram__columns"
               style={{ '--branches': b.branches.length } as CSSProperties}
             >
+              {/* Sans tronc commun (RER, T5.2), chaque colonne part d'un terminus en haut. */}
               {b.branches.map((ids, k) => (
-                <div key={k}>{list(ids)}</div>
+                <div key={k}>{list(ids, i === 0)}</div>
               ))}
             </div>
           </div>

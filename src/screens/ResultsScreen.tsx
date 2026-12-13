@@ -21,7 +21,8 @@ interface ResultsScreenProps {
   note?: string;
   /** Quiz express : durée de la partie, en secondes, pour le texte partagé. */
   timeLimit?: number;
-  onReplay: () => void;
+  /** Absent pour le défi du jour : une seule partie par jour. */
+  onReplay?: () => void;
   onHome: () => void;
 }
 
@@ -184,10 +185,20 @@ export function ResultsScreen({
       </section>
 
       <div className="results__buttons">
-        <PrimaryButton onClick={onReplay}>Rejouer</PrimaryButton>
-        <button type="button" className="results__button" onClick={() => void onShare()}>
-          Partager
-        </button>
+        {onReplay ? (
+          <>
+            <PrimaryButton onClick={onReplay}>Rejouer</PrimaryButton>
+            {/* Une partie sans aucune réponse (Quiz express) n'a rien à partager. */}
+            {total > 0 && (
+              <button type="button" className="results__button" onClick={() => void onShare()}>
+                Partager
+              </button>
+            )}
+          </>
+        ) : (
+          // Sans « Rejouer », partager devient le bouton principal.
+          <PrimaryButton onClick={() => void onShare()}>Partager</PrimaryButton>
+        )}
         <button type="button" className="results__button" onClick={onHome}>
           Accueil
         </button>

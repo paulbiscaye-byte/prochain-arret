@@ -54,6 +54,7 @@
 │  │  ├─ rng.ts               aléatoire reproductible (mulberry32 avec une graine)
 │  │  ├─ geo.ts               distance à vol d'oiseau entre deux stations (Q6)
 │  │  ├─ lineLayout.ts        mise en page d'un plan de ligne : tronc, fourche, boucle
+│  │  ├─ daily.ts             défi du jour : graine tirée de la date, « 14 décembre »
 │  │  ├─ questions/
 │  │  │  ├─ types.ts          Question, Answer, Verdict
 │  │  │  ├─ registry.ts       id → générateur, modes où chaque type existe (`typeModes`)
@@ -134,7 +135,7 @@ type Generator = (ctx: GenContext) => Question | null; // null = rien de sûr à
 - `slots` vaut en général le nombre de réponses attendues (Q1 : une case par terminus). Pour Q4 en Saisie, `expected` contient **toutes** les stations qui relient les deux lignes et `slots` vaut 1 : n'importe laquelle est juste.
 - Un sujet de poids nul n'est jamais tiré.
 - Q6 (intrus) et Q8 (fourchettes) n'existent qu'en Choix (`typeModes` dans `registry.ts`) : en Saisie, leur générateur rend `null`.
-- **Configuration d'un jeu** (`GameConfig`, `src/games/`) : `mix` donne les types et leurs parts (arrondies au plus fort reste) ; une part peut avoir des types de rechange tirés au hasard (`or`, Focus ligne : Q4 ou Q8). Si un type ne donne rien, la session essaie ses rechanges, puis les autres types du jeu, de la plus grosse part à la plus petite. `perLine` : le jeu exige une ligne et garde son record par ligne (`focus:M7`, `Session.recordKey`). `timeLimit` (secondes) et `scoring: 'count'` : Quiz express ; `questionCount` est alors une réserve. `timeLeftMs(début, maintenant, durée)` calcule le chrono sur l'heure réelle, `stopSession` retire la question en cours quand le temps est écoulé.
+- **Configuration d'un jeu** (`GameConfig`, `src/games/`) : `mix` donne les types et leurs parts (arrondies au plus fort reste) ; une part peut avoir des types de rechange tirés au hasard (`or`, Focus ligne : Q4 ou Q8). Si un type ne donne rien, la session essaie ses rechanges, puis les autres types du jeu, de la plus grosse part à la plus petite. `perLine` : le jeu exige une ligne et garde son record par ligne (`focus:M7`, `Session.recordKey`). `timeLimit` (secondes) et `scoring: 'count'` : Quiz express ; `questionCount` est alors une réserve. `timeLeftMs(début, maintenant, durée)` calcule le chrono sur l'heure réelle, `stopSession` retire la question en cours quand le temps est écoulé. `daily` (Défi du jour) : types dans l'ordre de `mix`, poids tous égaux (la maîtrise du joueur ne change rien), le jour donné par l'appelant avec une graine `dailySeed(jour)`, pas de record ; les réponses sont gardées dans `progress.daily` après chaque réponse (`saveDailyAnswers`), avec les clés des questions ; `replayAnswers` reprend un défi en cours ou reconstruit son écran de fin, seulement si les clés sont les mêmes.
 - Chaque générateur renvoie `null` plutôt qu'une question douteuse ([règle commune](jeux.md#catalogue-des-types-de-questions)). La session essaie alors un autre type ou un autre sujet.
 - Les **tests de propriétés** font tourner chaque générateur 1 000 fois avec des graines différentes, sur tout le réseau, et vérifient :
   - qu'au moins une réponse est attendue ;
@@ -177,6 +178,7 @@ interface Persisted {
     records: Record<string, BestScore>; // "terminus" | "focus:M7" | "ligne:M7" → { score, day }
     streak: { current: number; best: number; lastDay: string }; // jour à Paris, "2026-12-02"
     played: number;
+    daily?: { day: string; keys: string[]; answers: string[][]; score: number; done: boolean }; // défi du jour en cours ou fini
   };
 }
 ```
@@ -184,7 +186,7 @@ interface Persisted {
 - **Format réel** : un seul magasin Zustand (`state/store.ts`), lu par `useSettings` et `useProgress`. Zustand écrit `{ "state": { settings, progress }, "version": 1 }` sous la clé `prochain-arret` : le numéro de version est donc à côté de l'état, pas dans un champ `v`.
 - **Relecture** : ce qui est relu est toujours remis en ordre (`cleanPersisted`) : une valeur invalide reprend sa valeur par défaut, sans erreur.
 - **Migrations** : une fonction par version (`migrate1to2`…). Les identifiants inconnus (station disparue) sont ignorés sans erreur.
-- **Écriture** : les réglages à chaque changement ; la progression seulement à la fin d'une partie terminée (une partie abandonnée ne compte pas), jamais à chaque frappe.
+- **Écriture** : les réglages à chaque changement ; la progression seulement à la fin d'une partie terminée (une partie abandonnée ne compte pas), jamais à chaque frappe. Exception : `progress.daily` est écrit après chaque réponse du Défi du jour, pour qu'on ne puisse pas le recommencer (la maîtrise, la série et le nombre de parties ne changent qu'à la fin).
 - **Sauvegarde** : un bouton « Exporter ma progression » (fichier JSON) dans les Réglages, et l'import correspondant. On l'ajoute en phase 3, car c'est le seul moyen de changer de téléphone sans compte.
   - Format : `{ "app": "prochain-arret", "version": 1, "exported": "2026-12-13", "progress": { … } }`. Seule la progression y est : les réglages restent ceux du téléphone.
   - Export : menu de partage du téléphone s'il sait partager un fichier (iPhone surtout), sinon téléchargement.

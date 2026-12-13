@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Navigate, useBlocker, useNavigate, useParams } from 'react-router';
 import type { AnswerMode, Question, Verdict } from '../domain/questions/types';
 import { createRng } from '../domain/rng';
+import { dailySeed, dayLabel } from '../domain/daily';
 import { submitTyped, type SaisieNotice } from '../domain/saisie';
 import { MAX_SAISIE_ERRORS, saisieProgress } from '../domain/scoring';
 import { scopeNetwork, type ScopedNetwork } from '../domain/scope';
@@ -10,6 +11,7 @@ import {
   answerCurrent,
   createSession,
   isFinished,
+  replayAnswers,
   sessionScore,
   stopSession,
   timeLeftMs,
@@ -21,7 +23,7 @@ import { isMastered } from '../domain/mastery';
 import { displayedStreak, parisDay } from '../domain/streak';
 import { games } from '../games';
 import { useNetwork } from '../state/network';
-import { saveFinishedGame } from '../state/progress';
+import { saveDailyAnswers, saveFinishedGame } from '../state/progress';
 import { appStore } from '../state/store';
 import { useSettings } from '../state/settings';
 import { AnswerSlots } from '../ui/AnswerSlots';
@@ -57,6 +59,34 @@ type Phase =
   | { kind: 'playing'; round: number }
   | { kind: 'results'; round: number; session: Session; newRecord: boolean };
 
+/** Le défi d'un jour : tiré avec la graine du jour, le même pour tous (docs/jeux.md, 6). */
+function dailySession(config: GameConfig, net: ScopedNetwork, day: string): Session {
+  return createSession({
+    config,
+    net,
+    mode: 'choix',
+    rng: createRng(dailySeed(day)),
+    mastery: {},
+    day,
+  });
+}
+
+/** Quiz express, dans la barre : « 3 justes ». */
+function correctLabel(n: number): string {
+  return `${n}${NBSP}${n >= 2 ? 'justes' : 'juste'}`;
+}
+
+/** Nom affiché du jeu : « Focus ligne 7 » pour un jeu par ligne. */
+function lineObjName(
+  name: string,
+  config: GameConfig,
+  net: ScopedNetwork,
+  line: string | undefined,
+): string {
+  const l = config.perLine && line ? net.line(line) : undefined;
+  return l ? `${name} ${l.label}` : name;
+}
+
 /** Graine d'une partie : au hasard, une nouvelle à chaque partie. */
 function randomSeed(): number {
   const values = new Uint32Array(1);
@@ -81,6 +111,9 @@ export function QuizScreen() {
   const settings = useSettings();
   const goHome = useGoHome();
   const [phase, setPhase] = useState<Phase>({ kind: 'playing', round: 0 });
+  // Défi du jour : le jour est fixé à l'ouverture de l'écran (une partie commencée avant
+  // minuit reste celle de ce jour-là).
+  const [today] = useState(() => parisDay(new Date()));
 
   if (!info) return <Navigate to="/" replace />;
   if (state.status !== 'ready') {
@@ -96,11 +129,45 @@ export function QuizScreen() {
   }
 
   const config: GameConfig = games[info.id];
-  const net = scopeNetwork(state.network.network, settings.scope);
+  // Défi du jour : le même pour tous, donc toujours sur le Métro et en Choix.
+  const net = scopeNetwork(state.network.network, config.daily ? 'base' : settings.scope);
+  const mode = config.daily ? 'choix' : settings.games[info.id].mode;
+  const day = config.daily ? today : undefined;
+  const gameName = day
+    ? `Défi du ${dayLabel(day)}`
+    : lineObjName(info.name, config, net, settings.games[info.id].line);
   // Focus ligne : la ligne choisie dans la feuille de lancement, qui doit être du périmètre.
   const line = config.perLine ? settings.games[info.id].line : undefined;
   const lineObj = line ? net.line(line) : undefined;
   if (config.perLine && !lineObj) return <Navigate to="/" replace />;
+
+  // Défi du jour : déjà commencé aujourd'hui ? On reprend ses réponses (même défi seulement).
+  const savedDaily = appStore.getState().progress.daily;
+  const saved = day && savedDaily?.day === day ? savedDaily : undefined;
+  const resumed = day && saved ? replayAnswers(dailySession(config, net, day), saved) : undefined;
+  // Déjà joué aujourd'hui : on revoit l'écran de fin, sans rejouer.
+  if (day && phase.kind === 'playing' && saved?.done) {
+    const restored = resumed;
+    if (!restored) {
+      return (
+        <main className="quiz quiz--message">
+          <p className="quiz__message">Tu as déjà joué le défi du jour. Nouveau défi demain.</p>
+          <PrimaryButton onClick={goHome}>Accueil</PrimaryButton>
+        </main>
+      );
+    }
+    return (
+      <ResultsScreen
+        gameName={gameName}
+        session={restored}
+        newRecord={false}
+        streak={displayedStreak(appStore.getState().progress.streak, today)}
+        net={net}
+        note="Nouveau défi demain."
+        onHome={goHome}
+      />
+    );
+  }
 
   if (phase.kind === 'results') {
     const { progress } = appStore.getState();
@@ -108,7 +175,7 @@ export function QuizScreen() {
     const mastered = lineStations.filter((s) => isMastered(progress.mastery, s.id)).length;
     return (
       <ResultsScreen
-        gameName={lineObj ? `${info.name} ${lineObj.label}` : info.name}
+        gameName={gameName}
         session={phase.session}
         newRecord={phase.newRecord}
         streak={displayedStreak(progress.streak, parisDay(new Date()))}
@@ -117,9 +184,11 @@ export function QuizScreen() {
         note={
           lineObj
             ? `Tu maîtrises ${mastered} des ${lineStations.length}${NBSP}stations de ${shortLine(lineObj)}.`
-            : undefined
+            : day
+              ? 'Nouveau défi demain.'
+              : undefined
         }
-        onReplay={() => setPhase({ kind: 'playing', round: phase.round + 1 })}
+        onReplay={day ? undefined : () => setPhase({ kind: 'playing', round: phase.round + 1 })}
         onHome={goHome}
       />
     );
@@ -130,8 +199,10 @@ export function QuizScreen() {
       config={config}
       // Le périmètre, le mode et la ligne sont lus au début de la partie, puis ne bougent plus.
       net={net}
-      mode={settings.games[info.id].mode}
+      mode={mode}
       line={line}
+      day={day}
+      resume={resumed ?? undefined}
       onFinish={(session) => {
         // Quiz express sans aucune réponse : rien à enregistrer.
         const newRecord = session.questions.length > 0 ? saveFinishedGame(session) : false;
@@ -148,6 +219,10 @@ interface QuizGameProps {
   mode: AnswerMode;
   /** Ligne choisie (Focus ligne). */
   line?: string;
+  /** Défi du jour : le jour, d'où vient la graine. */
+  day?: string;
+  /** Défi du jour commencé : la partie avec les réponses déjà données. */
+  resume?: Session;
   onFinish: (session: Session) => void;
   onQuit: () => void;
 }
@@ -158,17 +233,24 @@ function QuizGame(props: QuizGameProps) {
   const settings = useSettings();
   const [{ net, session: initial }] = useState(() => ({
     net: props.net,
-    session: createSession({
-      config,
-      net: props.net,
-      mode: props.mode,
-      line: props.line,
-      rng: createRng(randomSeed()),
-      mastery: appStore.getState().progress.mastery,
-    }),
+    session:
+      props.day !== undefined
+        ? (props.resume ?? dailySession(config, props.net, props.day))
+        : createSession({
+            config,
+            net: props.net,
+            mode: props.mode,
+            line: props.line,
+            rng: createRng(randomSeed()),
+            mastery: appStore.getState().progress.mastery,
+          }),
   }));
   const [session, setSession] = useState(initial);
-  const [index, setIndex] = useState(0);
+  // Défi du jour repris : la première question sans réponse (ou la dernière, déjà répondue,
+  // pour toucher « Voir le résultat »).
+  const [index, setIndex] = useState(() =>
+    Math.min(initial.results.length, Math.max(0, initial.questions.length - 1)),
+  );
   const [selected, setSelected] = useState<string[]>([]);
   const [typedIds, setTypedIds] = useState<string[]>([]);
   const [text, setText] = useState('');
@@ -198,7 +280,8 @@ function QuizGame(props: QuizGameProps) {
   const [now, setNow] = useState(startedAt);
   useEffect(() => {
     if (limit === undefined) return;
-    const tick = () => setNow(Date.now());
+    // Une horloge qui recule ne rend pas de temps : on garde l'heure la plus avancée.
+    const tick = () => setNow((n) => Math.max(n, Date.now()));
     const timer = window.setInterval(tick, 100);
     document.addEventListener('visibilitychange', tick);
     return () => {
@@ -239,6 +322,9 @@ function QuizGame(props: QuizGameProps) {
     if (finishing.current || result) return;
     const next = answerCurrent(session, { ids });
     setSession(next);
+    // Défi du jour : chaque réponse est gardée tout de suite (on ne peut pas la changer en
+    // quittant puis en recommençant).
+    if (config.daily) saveDailyAnswers(next);
     const { verdict } = next.results[index];
     vibrateFor(verdict.outcome, settings.vibrations);
     // Quiz express : pas de panneau, donc on annonce seulement le résultat.
@@ -300,6 +386,7 @@ function QuizGame(props: QuizGameProps) {
           results={outcomes}
           total={total}
           points={sessionScore(session)}
+          pointsText={config.scoring === 'count' ? correctLabel(sessionScore(session)) : undefined}
           // Partie toute jouée : ✕ mène au résultat, pour ne pas perdre la partie.
           onQuit={finished ? goNext : onQuit}
           timeLeft={
@@ -385,7 +472,11 @@ function QuizGame(props: QuizGameProps) {
         }}
         title={`Quitter${NBSP}?`}
       >
-        <p className="quiz__quit-text">Cette partie ne sera pas comptée.</p>
+        <p className="quiz__quit-text">
+          {config.daily
+            ? `Tes réponses sont gardées${NBSP}: tu reprendras le défi là où tu en es.`
+            : 'Cette partie ne sera pas comptée.'}
+        </p>
         <div className="quiz__quit-buttons">
           <PrimaryButton
             onClick={() => {

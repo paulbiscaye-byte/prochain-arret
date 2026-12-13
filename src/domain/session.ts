@@ -32,6 +32,36 @@ export interface GameConfig {
   timeLimit?: number;
   /** `count` : une bonne réponse vaut 1, « presque » ne vaut rien (Quiz express). */
   scoring?: 'points' | 'count';
+  /**
+   * Défi du jour : les types dans l'ordre de `mix` (pas mélangés), une partie par jour, pas
+   * de record. La graine et le jour sont donnés par l'appelant (domain/daily.ts).
+   */
+  daily?: boolean;
+}
+
+/**
+ * Le défi du jour : le jour, les clés des questions tirées (pour vérifier qu'on rejoue bien
+ * le même défi), les réponses données, le score, et s'il est terminé. Il est gardé dès la
+ * première réponse : une réponse donnée ne peut plus être changée en quittant puis en
+ * recommençant.
+ */
+export interface DailyResult {
+  day: string;
+  keys: string[];
+  answers: string[][];
+  score: number;
+  done: boolean;
+}
+
+/** L'état du défi du jour après chaque réponse (terminé ou non). */
+export function dailyResult(session: Session, done: boolean): DailyResult {
+  return {
+    day: session.day ?? '',
+    keys: session.questions.map((q) => q.key),
+    answers: session.results.map((r) => r.answer.ids),
+    score: sessionScore(session),
+    done,
+  };
 }
 
 /** Meilleur résultat d'un jeu. */
@@ -47,6 +77,8 @@ export interface Progress {
   records: Record<string, BestScore>;
   streak: Streak;
   played: number;
+  /** Le dernier défi du jour joué. */
+  daily?: DailyResult;
 }
 
 export interface QuestionResult {
@@ -64,6 +96,8 @@ export interface Session {
   recordKey: string;
   /** `count` : nombre de bonnes réponses, sans demi-point (Quiz express). */
   scoring?: 'points' | 'count';
+  /** Défi du jour : le jour à Paris où le défi a été tiré. */
+  day?: string;
   questions: Question[];
   /** Un résultat par question répondue, dans l'ordre. */
   results: QuestionResult[];
@@ -102,26 +136,30 @@ export function createSession(params: {
   rng: Rng;
   mastery: Mastery;
   line?: string;
+  /** Défi du jour : le jour du défi (la graine de `rng` en vient). */
+  day?: string;
 }): Session {
-  const { config, net, mode, rng, mastery, line } = params;
+  const { config, net, mode, rng, mastery, line, day } = params;
+  if (config.daily && day === undefined) throw new Error(`${config.id} : il faut le jour`);
   if (!config.modes.includes(mode)) throw new Error(`${config.id} : mode ${mode} non permis`);
   if (config.perLine && (line === undefined || !net.line(line))) {
     throw new Error(`${config.id} : il faut une ligne du réseau`);
   }
   // Chaque question prévue : les types à essayer, dans l'ordre (le type tiré d'abord).
-  const plan = rng.shuffle(
-    [...typeQuotas(config)].flatMap(([type, n]) => {
-      const alternatives = [type, ...(config.mix.find((m) => m.type === type)?.or ?? [])];
-      return Array.from({ length: n }, () => {
-        const drawn = rng.pick(alternatives);
-        return [drawn, ...alternatives.filter((t) => t !== drawn)];
-      });
-    }),
-  );
+  const planned = [...typeQuotas(config)].flatMap(([type, n]) => {
+    const alternatives = [type, ...(config.mix.find((m) => m.type === type)?.or ?? [])];
+    return Array.from({ length: n }, () => {
+      const drawn = rng.pick(alternatives);
+      return [drawn, ...alternatives.filter((t) => t !== drawn)];
+    });
+  });
+  // Défi du jour : de la plus simple à la plus dure, dans l'ordre de `mix`.
+  const plan = config.daily ? planned : rng.shuffle(planned);
   const byShare = [...config.mix].sort((a, b) => b.share - a.share).map((m) => m.type);
 
   const exclude = new Set<string>();
-  const weights = weightsFrom(mastery);
+  // Défi du jour : tous les sujets ont le même poids, pour que le défi ne dépende pas du joueur.
+  const weights = config.daily ? () => 1 : weightsFrom(mastery);
   const questions: Question[] = [];
   for (const wanted of plan) {
     for (const type of [...wanted, ...byShare.filter((t) => !wanted.includes(t))]) {
@@ -140,9 +178,30 @@ export function createSession(params: {
     line,
     recordKey,
     scoring: config.scoring,
+    day: config.daily ? day : undefined,
     questions,
     results: [],
   };
+}
+
+/**
+ * Rejoue des réponses enregistrées sur une partie tirée à nouveau (même graine, même jour) :
+ * l'écran de fin du défi du jour peut être revu. `null` si elles ne collent plus (données du
+ * réseau mises à jour entre-temps).
+ */
+export function replayAnswers(
+  session: Session,
+  saved: { keys: readonly string[]; answers: readonly string[][] },
+): Session | null {
+  const keys = session.questions.map((q) => q.key);
+  if (
+    keys.length !== saved.keys.length ||
+    keys.some((k, i) => k !== saved.keys[i]) ||
+    saved.answers.length > keys.length
+  ) {
+    return null;
+  }
+  return saved.answers.reduce((s, ids) => answerCurrent(s, { ids: [...ids] }), session);
 }
 
 /** La question en cours, ou `undefined` si la partie est finie. */
@@ -205,6 +264,15 @@ export function recordFinishedGame(
   });
 
   const score = sessionScore(session);
+  const streak = extendStreak(progress.streak, today);
+  const played = progress.played + 1;
+
+  // Défi du jour : pas de record, mais on garde les réponses pour revoir l'écran de fin.
+  if (session.day !== undefined) {
+    const daily = dailyResult(session, true);
+    return { progress: { ...progress, mastery, streak, played, daily }, newRecord: false };
+  }
+
   const best = progress.records[session.recordKey];
   const newRecord = best === undefined ? score > 0 : score > best.score;
   const records = newRecord
@@ -212,12 +280,7 @@ export function recordFinishedGame(
     : progress.records;
 
   return {
-    progress: {
-      mastery,
-      records,
-      streak: extendStreak(progress.streak, today),
-      played: progress.played + 1,
-    },
+    progress: { ...progress, mastery, records, streak, played },
     newRecord,
   };
 }

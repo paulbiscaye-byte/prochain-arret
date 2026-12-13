@@ -18,6 +18,8 @@ interface QuizBarProps {
   timeLeft?: number;
   /** Quiz express : secondes qui restent, affichées à côté des points. */
   secondsLeft?: number;
+  /** Remplace « 2,5 pts » (Quiz express : « 3 justes »). */
+  pointsText?: string;
 }
 
 /** « Question 4 sur 10 : 2 justes, 1 presque, 1 raté. » */
@@ -35,7 +37,15 @@ function summary(current: number, total: number, results: Outcome[]): string {
 }
 
 /** Barre du haut d'une partie : quitter, avancement, points. */
-export function QuizBar({ results, total, points, onQuit, timeLeft, secondsLeft }: QuizBarProps) {
+export function QuizBar({
+  results,
+  total,
+  points,
+  onQuit,
+  timeLeft,
+  secondsLeft,
+  pointsText,
+}: QuizBarProps) {
   const current = Math.min(results.length + 1, total);
   const timed = timeLeft !== undefined;
   return (
@@ -77,7 +87,7 @@ export function QuizBar({ results, total, points, onQuit, timeLeft, secondsLeft 
           {NBSP}s<span className="visually-hidden"> restantes</span>
         </span>
       )}
-      <span className="quiz-bar__points">{pointsLabel(points)}</span>
+      <span className="quiz-bar__points">{pointsText ?? pointsLabel(points)}</span>
     </div>
   );
 }

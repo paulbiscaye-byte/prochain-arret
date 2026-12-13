@@ -4,7 +4,7 @@
 
 import type { Scope } from '../domain/network';
 import type { AnswerMode } from '../domain/questions/types';
-import type { BestScore, Progress } from '../domain/session';
+import type { BestScore, DailyResult, Progress } from '../domain/session';
 import { MAX_LEVEL } from '../domain/mastery';
 import { NO_STREAK, type Streak } from '../domain/streak';
 import { gameIds, type GameId } from '../games';
@@ -83,6 +83,30 @@ function cleanStreak(raw: unknown): Streak {
   return { current: raw.current, best: Math.max(raw.best, raw.current), lastDay };
 }
 
+/** Le dernier défi du jour : gardé seulement s'il est bien formé. */
+function cleanDaily(raw: unknown): DailyResult | undefined {
+  if (!isObj(raw) || !isDay(raw.day) || typeof raw.score !== 'number' || raw.score < 0) {
+    return undefined;
+  }
+  const { answers, keys } = raw;
+  if (
+    !Array.isArray(answers) ||
+    !answers.every((a) => Array.isArray(a) && a.every((id) => typeof id === 'string')) ||
+    !Array.isArray(keys) ||
+    !keys.every((k) => typeof k === 'string') ||
+    typeof raw.done !== 'boolean'
+  ) {
+    return undefined;
+  }
+  return {
+    day: raw.day,
+    keys: keys as string[],
+    answers: answers as string[][],
+    score: raw.score,
+    done: raw.done,
+  };
+}
+
 function cleanProgress(raw: unknown): Progress {
   if (!isObj(raw)) return defaultProgress();
   // Les identifiants inconnus (station disparue) sont gardés tels quels : ils sont ignorés à
@@ -98,12 +122,15 @@ function cleanProgress(raw: unknown): Progress {
         isObj(e[1]) && typeof e[1].score === 'number' && e[1].score >= 0 && isDay(e[1].day),
     ),
   );
-  return {
+  const progress: Progress = {
     mastery,
     records,
     streak: cleanStreak(raw.streak),
     played: isCount(raw.played) ? raw.played : 0,
   };
+  const daily = cleanDaily(raw.daily);
+  if (daily) progress.daily = daily;
+  return progress;
 }
 
 /** Remet en ordre un état relu (format v1) : ce qui est invalide reprend sa valeur par défaut. */

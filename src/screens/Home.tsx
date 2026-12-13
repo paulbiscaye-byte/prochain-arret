@@ -121,7 +121,7 @@ export function HomeView({
               key={game.id}
               icon={game.icon(net, gameLine?.(game.id))}
               name={game.name}
-              description={game.description}
+              description={game.status?.(progress, today) ?? game.description}
               level={game.level}
               onClick={() => onOpenGame(game.id)}
             />

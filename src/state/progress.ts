@@ -1,8 +1,9 @@
 // Progression (docs/architecture.md, État persistant) : maîtrise, records, série, parties.
 // Elle n'est écrite qu'à la fin d'une partie terminée : une partie abandonnée ne compte pas.
+// Seule exception : les réponses du défi du jour, gardées une à une (`saveDailyAnswers`).
 
 import { useStore } from 'zustand';
-import { recordFinishedGame, type Progress, type Session } from '../domain/session';
+import { dailyResult, recordFinishedGame, type Progress, type Session } from '../domain/session';
 import { parisDay } from '../domain/streak';
 import { defaultProgress } from './persisted';
 import { appStore, type AppStore } from './store';
@@ -24,6 +25,15 @@ export function saveFinishedGame(
   );
   store.setState({ progress });
   return newRecord;
+}
+
+/**
+ * Défi du jour : garde les réponses données jusque-là, après chaque réponse. Quitter puis
+ * revenir reprend le défi là où il en était, sans pouvoir changer une réponse.
+ */
+export function saveDailyAnswers(session: Session, store: AppStore = appStore): void {
+  const { progress } = store.getState();
+  store.setState({ progress: { ...progress, daily: dailyResult(session, false) } });
 }
 
 /** Remet la progression à zéro (l'écran demande confirmation avant). */
