@@ -371,7 +371,8 @@ function SegmentedDemo() {
         ]}
       />
       <Caption>
-        Ce sélecteur de thème ne fait que changer d’état&nbsp;: le vrai réglage arrive en T3.2.
+        Ce sélecteur de thème ne fait que changer d’état&nbsp;: le vrai réglage est dans les
+        Réglages.
       </Caption>
       <SegmentedControl
         label="Thème"

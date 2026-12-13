@@ -1,0 +1,20 @@
+.progress-map {
+  display: grid;
+  gap: 3px;
+}
+
+.progress-map__row {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  gap: 2px;
+}
+
+.progress-map__dot {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--edge);
+}
+
+.progress-map__dot.is-on {
+  background: var(--line-color);
+}

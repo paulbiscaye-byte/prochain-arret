@@ -56,3 +56,21 @@ export function masteredShare(mastery: Mastery, net: ScopedNetwork): number {
   const mastered = net.stations.filter((s) => isMastered(mastery, s.id)).length;
   return mastered / net.stations.length;
 }
+
+/** Une rangée de la carte de progression : une ligne, un point par station dans son ordre. */
+export interface ProgressRow {
+  lineId: string;
+  /** Vrai si la station de ce rang est maîtrisée. */
+  dots: boolean[];
+}
+
+/**
+ * Carte de progression (docs/jeux.md, Maîtrise et progression) : une rangée par ligne du
+ * périmètre. Une station sur plusieurs lignes a le même état dans chaque rangée.
+ */
+export function progressRows(mastery: Mastery, net: ScopedNetwork): ProgressRow[] {
+  return net.lines.map((line) => ({
+    lineId: line.id,
+    dots: line.stationIds.map((id) => isMastered(mastery, id)),
+  }));
+}

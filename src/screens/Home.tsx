@@ -1,28 +1,79 @@
-import { useMemo } from 'react';
-import type { Line } from '../domain/network';
-import { scopeNetwork } from '../domain/scope';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import type { Scope } from '../domain/network';
+import { masteredShare, progressRows } from '../domain/mastery';
+import { hasExtendedLines, scopeNetwork, type ScopedNetwork } from '../domain/scope';
+import { displayedStreak, parisDay } from '../domain/streak';
+import type { GameId } from '../games';
 import { useNetwork } from '../state/network';
-import { LinePill } from '../ui/LinePill';
+import { useProgress } from '../state/progress';
+import { setScope, useSettings } from '../state/settings';
+import type { Progress } from '../domain/session';
+import { GameCard } from '../ui/GameCard';
+import { percentLabel, streakLabel } from '../ui/labels';
+import { ProgressMap } from '../ui/ProgressMap';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { gameList } from './gameInfo';
+import { LaunchSheet } from './LaunchSheet';
 import './Home.css';
 
-/** Écran d'accueil provisoire : le vrai accueil arrive en T3.2. */
+/** Accueil (docs/jeux.md, Écrans et navigation ; maquette 1). */
 export function Home() {
   const state = useNetwork();
-  // Le réglage du réseau arrive en T3.2 : en attendant, l'accueil montre le métro.
-  const lines = useMemo(
-    () => (state.status === 'ready' ? scopeNetwork(state.network.network, 'base').lines : []),
-    [state],
+  const { scope } = useSettings();
+  const progress = useProgress();
+  const [sheet, setSheet] = useState<{ game: GameId; open: boolean } | null>(null);
+
+  const network = state.status === 'ready' ? state.network.network : null;
+  const net = useMemo(() => (network ? scopeNetwork(network, scope) : null), [network, scope]);
+
+  return (
+    <>
+      <HomeView
+        net={net}
+        failed={state.status === 'error'}
+        progress={progress}
+        today={parisDay(new Date())}
+        scope={scope}
+        extendedAvailable={network ? hasExtendedLines(network) : false}
+        onScope={setScope}
+        onOpenGame={(game) => setSheet({ game, open: true })}
+      />
+      {sheet && (
+        <LaunchSheet
+          gameId={sheet.game}
+          open={sheet.open}
+          onClose={() => setSheet({ ...sheet, open: false })}
+        />
+      )}
+    </>
   );
-  return <HomeView lines={lines} failed={state.status === 'error'} />;
 }
 
 interface HomeViewProps {
-  lines: Line[];
+  /** Le réseau dans le périmètre choisi, `null` pendant le chargement. */
+  net: ScopedNetwork | null;
   failed?: boolean;
+  progress: Progress;
+  /** Le jour à Paris, pour la série. */
+  today: string;
+  scope: Scope;
+  extendedAvailable: boolean;
+  onScope: (scope: Scope) => void;
+  onOpenGame: (game: GameId) => void;
 }
 
-export function HomeView({ lines, failed = false }: HomeViewProps) {
+export function HomeView({
+  net,
+  failed = false,
+  progress,
+  today,
+  scope,
+  extendedAvailable,
+  onScope,
+  onOpenGame,
+}: HomeViewProps) {
   return (
     <main className="home">
       <header className="home-bar">
@@ -34,29 +85,78 @@ export function HomeView({ lines, failed = false }: HomeViewProps) {
           </svg>
           Prochain arrêt
         </h1>
+        <span className="home-streak">{streakLabel(displayedStreak(progress.streak, today))}</span>
         <ThemeToggle />
       </header>
 
-      {failed ? (
+      {failed && (
         <p className="home-note" role="alert">
           Impossible de charger le réseau. Vérifie ta connexion, puis recharge la page.
         </p>
-      ) : (
-        <ul className="home-lines" aria-label="Les lignes de métro" aria-busy={lines.length === 0}>
-          {lines.map((line) => (
-            <li key={line.id}>
-              <LinePill
-                label={line.label}
-                color={line.color}
-                textColor={line.textColor}
-                size={54}
-              />
-            </li>
-          ))}
-        </ul>
       )}
 
-      {!failed && <p className="home-note">Les jeux arrivent bientôt.</p>}
+      {net && <ProgressCard net={net} progress={progress} />}
+
+      {!failed && (
+        <SegmentedControl
+          label="Réseau"
+          value={scope}
+          onChange={onScope}
+          options={[
+            { value: 'base', label: 'Métro' },
+            { value: 'etendu', label: '+ RER et tram', disabled: !extendedAvailable },
+          ]}
+        />
+      )}
+
+      {net && (
+        <nav className="home-games" aria-label="Les jeux">
+          {gameList.map((game) => (
+            <GameCard
+              key={game.id}
+              icon={game.icon(net)}
+              name={game.name}
+              description={game.description}
+              level={game.level}
+              onClick={() => onOpenGame(game.id)}
+            />
+          ))}
+        </nav>
+      )}
+
+      <footer className="home-footer">
+        <Link to="/reglages" className="home-link">
+          Réglages et À propos
+        </Link>
+      </footer>
     </main>
+  );
+}
+
+function ProgressCard({ net, progress }: { net: ScopedNetwork; progress: Progress }) {
+  const rows = progressRows(progress.mastery, net).map((row) => ({
+    ...row,
+    color: net.line(row.lineId)?.color ?? 'currentColor',
+  }));
+  const share = masteredShare(progress.mastery, net);
+  const total = net.stations.length;
+  const mastered = Math.round(share * total);
+  return (
+    <section className="home-card" aria-label="Ta progression">
+      <div className="home-card__head">
+        <div>
+          <p className="home-card__percent">{percentLabel(share)}</p>
+          <p className="home-card__caption">
+            {net.scope === 'base' ? 'du métro maîtrisé' : 'du réseau maîtrisé'}
+          </p>
+        </div>
+        <p className="home-card__hint">
+          Une rangée par ligne,
+          <br />
+          un point par station
+        </p>
+      </div>
+      <ProgressMap rows={rows} mastered={mastered} total={total} />
+    </section>
   );
 }

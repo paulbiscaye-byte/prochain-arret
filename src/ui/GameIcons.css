@@ -1,0 +1,5 @@
+.game-icon__stop {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}

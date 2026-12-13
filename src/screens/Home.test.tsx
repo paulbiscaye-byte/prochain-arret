@@ -1,42 +1,89 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { scopeNetwork } from '../domain/scope';
+import type { Progress } from '../domain/session';
 import { realNetwork } from '../domain/testing/realNetwork';
+import { defaultProgress } from '../state/persisted';
 import { HomeView } from './Home';
 
-describe('Home (écran provisoire)', () => {
-  const lines = scopeNetwork(realNetwork, 'base').lines;
-  const html = renderToStaticMarkup(<HomeView lines={lines} />);
+const net = scopeNetwork(realNetwork, 'base');
 
-  it('affiche le titre', () => {
+function render(progress: Progress = defaultProgress(), failed = false) {
+  return renderToStaticMarkup(
+    <MemoryRouter>
+      <HomeView
+        net={failed ? null : net}
+        failed={failed}
+        progress={progress}
+        today="2026-12-13"
+        scope="base"
+        extendedAvailable={false}
+        onScope={() => {}}
+        onOpenGame={() => {}}
+      />
+    </MemoryRouter>,
+  );
+}
+
+describe('Accueil', () => {
+  it('affiche le titre, la série et le bouton Nuit (Jour par défaut)', () => {
+    const html = render();
     expect(html).toContain('Prochain arrêt');
-  });
-
-  it('affiche les 16 pastilles du métro, chacune avec son numéro', () => {
-    expect(html.match(/aria-label="Ligne [^"]+"/g)).toHaveLength(16);
-    expect(html).toContain('aria-label="Ligne 1"');
-    expect(html).toContain('aria-label="Ligne 14"');
-  });
-
-  it('prend les couleurs dans network.json', () => {
-    const line7 = lines.find((l) => l.id === 'M7');
-    expect(line7).toBeDefined();
-    expect(html).toContain(`--pill-color:${line7?.color}`);
-  });
-
-  it('propose le mode Nuit par une petite icône, le mode Jour étant le défaut', () => {
+    expect(html).toContain('Série : 0 jour');
     expect(html).toContain('aria-label="Passer en mode Nuit"');
-    expect(html).not.toContain('aria-pressed');
   });
 
-  it('écrit « bis » en petit', () => {
-    expect(html).toContain('3<small>bis</small>');
-    expect(html).toContain('7<small>bis</small>');
+  it('la carte de progression : une rangée par ligne, un point par station', () => {
+    const html = render();
+    expect(html).toContain('0 %');
+    expect(html).toContain('du métro maîtrisé');
+    expect(html.match(/class="progress-map__row"/g)).toHaveLength(net.lines.length);
+    const dots = net.lines.reduce((n, l) => n + l.stationIds.length, 0);
+    expect(html.match(/class="progress-map__dot"/g)).toHaveLength(dots);
+  });
+
+  it('une station maîtrisée colore ses points et compte dans le pourcentage', () => {
+    const chatelet = net.station('chatelet')!;
+    const html = render({ ...defaultProgress(), mastery: { 'station:chatelet': 3 } });
+    expect(html.match(/progress-map__dot is-on/g)).toHaveLength(chatelet.lineIds.length);
+    expect(html).toContain(`1 station maîtrisée sur ${net.stations.length}`);
+  });
+
+  it('la série affichée retombe à 0 après un jour sans partie', () => {
+    const streak = { current: 5, best: 5, lastDay: '2026-12-12' };
+    expect(render({ ...defaultProgress(), streak })).toContain('Série : 5 jours');
+    const old = { ...streak, lastDay: '2026-12-10' };
+    expect(render({ ...defaultProgress(), streak: old })).toContain('Série : 0 jour');
+  });
+
+  it('le sélecteur de réseau, avec « + RER et tram » indisponible tant qu’il n’y a que le métro', () => {
+    const html = render();
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Métro</);
+    expect(html).toMatch(/aria-disabled="true"[^>]*>\+ RER et tram</);
+  });
+
+  it('seulement les jeux construits, rangés du plus facile au plus dur', () => {
+    const html = render();
+    const names = [...html.matchAll(/class="game-card__name">([^<]+)/g)].map((m) => m[1]);
+    expect(names).toEqual(['Terminus', 'Correspondances']);
+    expect(html).toContain('Débutant');
+    expect(html).toContain('Moyen');
+  });
+
+  it('les dessins des jeux prennent leurs couleurs dans network.json', () => {
+    const html = render();
+    const forked = [...net.lines].sort((a, b) => b.terminus.length - a.terminus.length)[0];
+    expect(html).toContain(`stroke="${forked.color}"`);
+  });
+
+  it('mène aux réglages', () => {
+    expect(render()).toContain('href="/reglages"');
   });
 
   it('prévient si le réseau ne se charge pas', () => {
-    const failed = renderToStaticMarkup(<HomeView lines={[]} failed />);
-    expect(failed).toContain('Impossible de charger le réseau');
-    expect(failed).not.toContain('aria-label="Ligne');
+    const html = render(defaultProgress(), true);
+    expect(html).toContain('Impossible de charger le réseau');
+    expect(html).not.toContain('game-card');
   });
 });

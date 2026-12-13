@@ -94,7 +94,7 @@ Le but est d'afficher « 48 % du métro maîtrisé » et de reposer en priorité
 - **Bonne réponse** sur une question dont la station ou la ligne est le sujet : +1 (+2 en mode Saisie), au maximum 3. **Mauvaise réponse** : −1, au minimum 0. « Presque » : pas de changement.
 - Dans La ligne, une station trouvée compte comme une bonne réponse. Une station révélée par « Je sèche » compte comme une erreur.
 - Une station est **maîtrisée** à partir du niveau 2.
-- **Pourcentage affiché** = stations maîtrisées / stations distinctes du périmètre.
+- **Pourcentage affiché** = stations maîtrisées / stations distinctes du périmètre, arrondi vers le bas (100 % seulement quand tout est maîtrisé).
 - **Carte de progression** : une rangée par ligne et un point par station, dans l'ordre de la ligne. Le point est coloré si la station est maîtrisée. Une station sur plusieurs lignes apparaît dans chaque rangée, avec le même état.
 - **Choix des questions** : chaque sujet candidat a un poids de `4 − niveau`. Les sujets mal connus reviennent donc quatre fois plus souvent que les sujets maîtrisés.
 
@@ -300,7 +300,7 @@ Accueil ──► Feuille de lancement (réglages du jeu, ligne si besoin) ─�
 | Fin de partie | Voir [Fin de partie](#fin-de-partie). | À dessiner en phase 3 |
 | Réglages et À propos | Réseau, thème (Jour par défaut, Nuit, Automatique), vibrations, réinitialiser la progression (avec confirmation), crédits et licences, version de l'appli et des données. | À dessiner en phase 3 |
 
-L'adresse de chaque écran est stable (par exemple `/jeu/terminus`, `/ligne/M7`), pour que le bouton retour du téléphone marche comme on l'attend.
+L'adresse de chaque écran est stable (par exemple `/jeu/terminus`, `/ligne/M7`, `/reglages`, `/a-propos`), pour que le bouton retour du téléphone marche comme on l'attend.
 
 ## Cas limites à couvrir dans les tests
 

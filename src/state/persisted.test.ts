@@ -10,6 +10,8 @@ import {
   STORAGE_KEY,
   cleanPersisted,
   defaultSettings,
+  exportProgress,
+  importProgress,
   migratePersisted,
 } from './persisted';
 import { resetProgress, saveFinishedGame } from './progress';
@@ -139,5 +141,44 @@ describe('état enregistré', () => {
     const store = createAppStore(() => storage);
     expect(store.getState().settings.theme).toBe('auto');
     expect(store.getState().progress.played).toBe(0);
+  });
+});
+
+describe('sauvegarde de la progression', () => {
+  it('un fichier exporté se relit à l’identique', () => {
+    const storage = memoryStorage();
+    const store = createAppStore(() => storage);
+    saveFinishedGame(finishedGame(3), new Date('2026-12-13T10:00:00Z'), store);
+    const progress = store.getState().progress;
+    const file = exportProgress(progress, '2026-12-13');
+    expect(JSON.parse(file)).toMatchObject({ app: 'prochain-arret', version: PERSIST_VERSION });
+    expect(importProgress(file)).toEqual(progress);
+  });
+
+  it('refuse ce qui n’est pas une sauvegarde de l’appli', () => {
+    expect(importProgress('pas du json')).toBeNull();
+    expect(importProgress('{}')).toBeNull();
+    expect(importProgress(JSON.stringify({ app: 'autre', version: 1, progress: {} }))).toBeNull();
+    expect(importProgress(JSON.stringify({ app: 'prochain-arret', version: 1 }))).toBeNull();
+    // Une version plus récente que l'appli : on ne sait pas la lire.
+    expect(
+      importProgress(
+        JSON.stringify({ app: 'prochain-arret', version: PERSIST_VERSION + 1, progress: {} }),
+      ),
+    ).toBeNull();
+  });
+
+  it('remet en ordre un fichier abîmé', () => {
+    const file = JSON.stringify({
+      app: 'prochain-arret',
+      version: 1,
+      progress: { mastery: { 'station:chatelet': 2, 'station:x': 7 }, played: 'trois' },
+    });
+    expect(importProgress(file)).toEqual({
+      mastery: { 'station:chatelet': 2 },
+      records: {},
+      streak: { current: 0, best: 0, lastDay: '' },
+      played: 0,
+    });
   });
 });

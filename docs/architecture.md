@@ -69,9 +69,12 @@
 │  │  └─ progress.ts          maîtrise, records, série
 │  ├─ ui/                     composants (LinePill, StationPlate, OptionButton, PillGrid,
 │  │                          AnswerSlots, TextAnswerField, LineDiagram, ProgressMap, QuizBar,
-│  │                          FeedbackPanel, GameCard, SegmentedControl, Sheet…)
+│  │                          FeedbackPanel, GameCard, GameIcons, SegmentedControl, Sheet,
+│  │                          PageHeader…)
 │  ├─ screens/                Home, LaunchSheet, QuizScreen, LineGameScreen, ResultsScreen,
-│  │                          SettingsScreen, AboutScreen, DevComponents
+│  │                          SettingsScreen, AboutScreen, DevComponents ; gameInfo (nom,
+│  │                          description, niveau et dessin de chaque jeu)
+│  ├─ env.d.ts                versions posées au build (__APP_VERSION__, __APP_BUILD__)
 │  └─ styles/                 tokens.css, base.css, fonts.css
 └─ tests/                     tests de bout en bout (les tests unitaires sont à côté du code)
 ```
@@ -171,6 +174,9 @@ interface Persisted {
 - **Migrations** : une fonction par version (`migrate1to2`…). Les identifiants inconnus (station disparue) sont ignorés sans erreur.
 - **Écriture** : les réglages à chaque changement ; la progression seulement à la fin d'une partie terminée (une partie abandonnée ne compte pas), jamais à chaque frappe.
 - **Sauvegarde** : un bouton « Exporter ma progression » (fichier JSON) dans les Réglages, et l'import correspondant. On l'ajoute en phase 3, car c'est le seul moyen de changer de téléphone sans compte.
+  - Format : `{ "app": "prochain-arret", "version": 1, "exported": "2026-12-13", "progress": { … } }`. Seule la progression y est : les réglages restent ceux du téléphone.
+  - Export : menu de partage du téléphone s'il sait partager un fichier (iPhone surtout), sinon téléchargement.
+  - Import : un fichier d'une autre appli, abîmé, de plus d'1 Mo ou d'une version plus récente est refusé ; sinon il est migré et remis en ordre comme l'état relu, puis remplace la progression après confirmation dans la page.
 
 ## Hors ligne et mises à jour
 

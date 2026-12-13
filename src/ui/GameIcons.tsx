@@ -1,0 +1,25 @@
+// Petits dessins des cartes de jeu (docs/maquette.html, écran 1), aux couleurs des lignes
+// tirées des données.
+import './GameIcons.css';
+
+/** Terminus : un trait de ligne entre deux cercles de terminus. */
+export function TerminusIcon({ color }: { color: string }) {
+  return (
+    <svg width="30" height="30" viewBox="0 0 30 30" className="game-icon">
+      <path d="M6 15h18" stroke={color} strokeWidth="6" strokeLinecap="round" />
+      <circle className="game-icon__stop" cx="6" cy="15" r="4.5" />
+      <circle className="game-icon__stop" cx="24" cy="15" r="4.5" />
+    </svg>
+  );
+}
+
+/** Correspondances : trois pastilles qui se chevauchent. */
+export function CorrespondancesIcon({ colors }: { colors: [string, string, string] }) {
+  return (
+    <svg width="30" height="30" viewBox="0 0 30 30" className="game-icon">
+      <circle cx="11" cy="11" r="7.5" fill={colors[0]} />
+      <circle cx="19" cy="11" r="7.5" fill={colors[1]} />
+      <circle cx="15" cy="19" r="7.5" fill={colors[2]} />
+    </svg>
+  );
+}

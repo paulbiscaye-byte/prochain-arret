@@ -24,3 +24,8 @@ export function scopeNetwork(network: Network, scope: Scope): ScopedNetwork {
 
   return { ...indexNetwork({ ...network, lines, stations }), scope };
 }
+
+/** Vrai si les données contiennent autre chose que le métro (RER, tram : phase 5). */
+export function hasExtendedLines(network: Network): boolean {
+  return network.lines.some((l) => l.scope !== 'base');
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Network } from './network';
-import { scopeNetwork } from './scope';
+import { hasExtendedLines, scopeNetwork } from './scope';
 import { realNetwork } from './testing/realNetwork';
 
 /** Petit réseau inventé : une ligne de métro et une ligne de RER qui se croisent. */
@@ -85,5 +85,19 @@ describe('scopeNetwork', () => {
       expect(station.lineIds.every((id) => net.line(id) !== undefined)).toBe(true);
       expect(station.walkLinks.every((id) => net.station(id) !== undefined)).toBe(true);
     }
+  });
+});
+
+describe('réseau étendu disponible', () => {
+  it('faux tant que les données ne contiennent que le métro', () => {
+    expect(hasExtendedLines(realNetwork)).toBe(realNetwork.lines.some((l) => l.mode !== 'metro'));
+    const withRer = {
+      ...realNetwork,
+      lines: [
+        ...realNetwork.lines,
+        { ...realNetwork.lines[0], id: 'RA', scope: 'etendu' as const },
+      ],
+    };
+    expect(hasExtendedLines(withRer)).toBe(true);
   });
 });

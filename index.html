@@ -9,6 +9,15 @@
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Prochain arrêt</title>
+    <script>
+      // Thème mémorisé posé avant tout affichage (main.tsx le repose ensuite, avec la couleur
+      // de la barre) : pas d'éclair blanc pour qui a choisi Nuit ou Automatique.
+      try {
+        var t = JSON.parse(localStorage.getItem('prochain-arret')).state.settings.theme;
+        if (t === 'nuit') document.documentElement.dataset.theme = 'nuit';
+        if (t === 'auto') delete document.documentElement.dataset.theme;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

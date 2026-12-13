@@ -127,3 +127,40 @@ export function migratePersisted(raw: unknown, fromVersion: number): Persisted {
   }
   return cleanPersisted(state);
 }
+
+/** Marque d'un fichier de sauvegarde, pour reconnaître le nôtre. */
+const EXPORT_APP = 'prochain-arret';
+
+/**
+ * Fichier de sauvegarde de la progression (« Exporter ma progression ») : le seul moyen de
+ * changer de téléphone sans compte. Les réglages n'y sont pas : ils restent ceux du téléphone.
+ */
+export function exportProgress(progress: Progress, day: string): string {
+  return JSON.stringify(
+    { app: EXPORT_APP, version: PERSIST_VERSION, exported: day, progress },
+    null,
+    2,
+  );
+}
+
+/**
+ * Relit un fichier de sauvegarde. Rend `null` si ce n'est pas un fichier de l'appli (ou s'il
+ * vient d'une version plus récente) ; sinon la progression, migrée et remise en ordre.
+ */
+export function importProgress(text: string): Progress | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isObj(raw) || raw.app !== EXPORT_APP || !isObj(raw.progress)) return null;
+  const version = raw.version;
+  if (
+    !Number.isInteger(version) ||
+    (version as number) < 0 ||
+    (version as number) > PERSIST_VERSION
+  )
+    return null;
+  return migratePersisted({ progress: raw.progress }, version as number).progress;
+}

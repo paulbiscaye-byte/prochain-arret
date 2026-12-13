@@ -27,3 +27,8 @@
   outline: 3px solid var(--sel);
   outline-offset: -3px;
 }
+
+.segmented-control__segment[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}

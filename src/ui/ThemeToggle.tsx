@@ -1,28 +1,21 @@
-import { useState } from 'react';
-import { applyTheme } from './applyTheme';
+import { setTheme, useSettings } from '../state/settings';
+import { effectiveTheme, useSystemDark } from './applyTheme';
 import './ThemeToggle.css';
 
 /**
  * Petit bouton qui passe de Jour à Nuit et inversement (docs/design.md, Thèmes).
- * Il montre le mode où l'on va : la lune le jour, le soleil la nuit.
- * Le choix n'est pas encore mémorisé : il le sera avec les réglages (T3.2).
+ * Il montre le mode où l'on va : la lune le jour, le soleil la nuit. Le choix est mémorisé
+ * dans les réglages ; en « Automatique », il part du mode affiché par le téléphone.
  */
 export function ThemeToggle() {
-  // index.html pose déjà data-theme="jour" : Jour est le mode par défaut.
-  const [theme, setTheme] = useState<'jour' | 'nuit'>('jour');
-  const next = theme === 'jour' ? 'nuit' : 'jour';
-
-  function toggle() {
-    setTheme(next);
-    applyTheme(next);
-  }
-
+  const { theme } = useSettings();
+  const next = effectiveTheme(theme, useSystemDark()) === 'jour' ? 'nuit' : 'jour';
   const label = next === 'nuit' ? 'Passer en mode Nuit' : 'Passer en mode Jour';
   return (
     <button
       type="button"
       className="theme-toggle"
-      onClick={toggle}
+      onClick={() => setTheme(next)}
       aria-label={label}
       title={label}
     >

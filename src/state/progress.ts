@@ -30,3 +30,8 @@ export function saveFinishedGame(
 export function resetProgress(store: AppStore = appStore): void {
   store.setState({ progress: defaultProgress() });
 }
+
+/** Remplace la progression par celle d'un fichier de sauvegarde (l'écran demande avant). */
+export function replaceProgress(progress: Progress, store: AppStore = appStore): void {
+  store.setState({ progress });
+}

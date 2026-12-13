@@ -1,0 +1,40 @@
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.page-header__back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  /* L'icône s'aligne sur le bord de l'écran, la zone tactile le dépasse. */
+  margin-left: -11px;
+  border-radius: 50%;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.page-header__back:active {
+  background: var(--surface);
+}
+
+.page-header__back:focus-visible {
+  outline: 2px solid var(--sel);
+  outline-offset: -2px;
+}
+
+.page-header__back svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.page-header__title {
+  margin: 0;
+  font: 700 1.5rem/1 var(--font-sign);
+}

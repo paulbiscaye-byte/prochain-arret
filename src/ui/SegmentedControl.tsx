@@ -3,6 +3,8 @@ import './SegmentedControl.css';
 export interface Segment<T extends string> {
   value: T;
   label: string;
+  /** Pas encore disponible : visible, mais on ne peut pas le choisir. */
+  disabled?: boolean;
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -33,7 +35,10 @@ export function SegmentedControl<T extends string>({
           type="button"
           className="segmented-control__segment"
           aria-pressed={option.value === value}
-          onClick={() => onChange(option.value)}
+          aria-disabled={option.disabled || undefined}
+          onClick={() => {
+            if (!option.disabled) onChange(option.value);
+          }}
         >
           {option.label}
         </button>

@@ -145,7 +145,7 @@ La maquette dessine un clavier pour montrer la place qu'il prend. Dans l'appli, 
 | La ligne | Maquette 4 |
 | Lancement d'un jeu | À dessiner. Feuille qui monte du bas : nom, description, record, réglages du jeu (Réponses Choix ou Saisie ; choix de la ligne pour Focus ligne et La ligne), bouton « Jouer ». Les réglages sont mémorisés par jeu. |
 | Fin de partie | À dessiner. Score en très grand, badge record, série, liste des questions ratées (chacune : pastille ou plaque, et bonne réponse), boutons « Rejouer », « Partager » et « Accueil ». |
-| Réglages et À propos | À dessiner. Liste simple : Réseau, Thème, Réinitialiser la progression (confirmation dans la page), Crédits, Versions. |
+| Réglages et À propos | Liste simple (`/reglages`) : Réseau, Thème (Jour, Nuit, Automatique), Vibrations (Activées, Coupées), Ta progression (Exporter, Importer, Réinitialiser, avec confirmation dans la page), lien vers À propos (`/a-propos` : crédits, licences, versions de l'appli et des données). On y va par le lien « Réglages et À propos » en bas de l'accueil. |
 
 Les écrans « à dessiner » suivent les mêmes composants. Pas besoin de nouvelle maquette : on valide sur téléphone pendant la phase 3.
 
