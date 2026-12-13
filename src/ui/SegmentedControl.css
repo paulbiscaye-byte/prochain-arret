@@ -1,0 +1,29 @@
+.segmented-control {
+  display: grid;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.segmented-control__segment {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  font: 600 0.9375rem/1.1 var(--font-sign);
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.segmented-control__segment[aria-pressed='true'] {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 1px 2px var(--shadow);
+}
+
+.segmented-control__segment:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: -3px;
+}

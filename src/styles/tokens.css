@@ -15,6 +15,9 @@
   --selink: light-dark(#ffffff, #0b1330);
   --ok: light-dark(#11804a, #52d390);
   --ko: light-dark(#c42034, #ff7480);
+  /* Voile derrière une feuille, ombre courte (plaque, segment choisi). */
+  --scrim: light-dark(rgb(13 20 48 / 45%), rgb(0 0 0 / 60%));
+  --shadow: light-dark(rgb(10 16 40 / 25%), rgb(0 0 0 / 40%));
 
   /* Plaque de station et marque : identiques dans les deux thèmes. */
   --plate: #1a2b66;

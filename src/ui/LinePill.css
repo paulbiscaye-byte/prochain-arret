@@ -16,3 +16,17 @@
   top: -0.35em;
   font-size: 0.55em;
 }
+
+/* RER : carré à coins arrondis. */
+.line-pill--rer {
+  border-radius: 24%;
+}
+
+/* Tram : pilule, plus large que haute. */
+.line-pill--tram {
+  width: auto;
+  min-width: var(--pill-size);
+  padding: 0 0.5em;
+  border-radius: 999px;
+  font-size: calc(var(--pill-size) * 0.46);
+}

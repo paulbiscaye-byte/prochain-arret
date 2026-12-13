@@ -1,0 +1,83 @@
+.pill-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  justify-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pill-grid__button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.pill-grid__button[aria-disabled='true'] {
+  cursor: default;
+}
+
+.pill-grid__button:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: 3px;
+}
+
+.pill-grid__badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  color: var(--bg);
+  font: 700 0.8125rem/1 var(--font-text);
+}
+
+.pill-grid__badge--sel {
+  background: var(--sel);
+  color: var(--selink);
+}
+
+.pill-grid__badge--ok {
+  background: var(--ok);
+}
+
+.pill-grid__badge--ko {
+  background: var(--ko);
+}
+
+/* Choisie, avant validation : anneau plein de la couleur de sélection. */
+.pill-grid__cell--selected .line-pill {
+  outline: 3px solid var(--sel);
+  outline-offset: 3px;
+}
+
+.pill-grid__cell--found .line-pill {
+  animation: pulse 200ms ease-out;
+}
+
+.pill-grid__cell--missed .line-pill {
+  outline: 3px dashed var(--ko);
+  outline-offset: 3px;
+}
+
+.pill-grid__cell--wrong .line-pill {
+  opacity: 0.4;
+  animation: shake 200ms ease-out;
+}
+
+.pill-grid__cell--off .line-pill {
+  opacity: 0.2;
+  filter: grayscale(0.5);
+}

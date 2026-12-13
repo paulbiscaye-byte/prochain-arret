@@ -1,0 +1,86 @@
+.quiz-bar {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.quiz-bar__quit {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.quiz-bar__quit path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.quiz-bar__quit:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: -3px;
+}
+
+.quiz-bar__middle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quiz-bar__steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz-bar__step {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--edge);
+}
+
+.quiz-bar__step--juste {
+  background: var(--ok);
+}
+
+/* Presque : moitié juste, moitié faux. */
+.quiz-bar__step--presque {
+  background: linear-gradient(90deg, var(--ok) 50%, var(--ko) 50%);
+}
+
+.quiz-bar__step--faux {
+  background: var(--ko);
+}
+
+.quiz-bar__step--current {
+  background: var(--ink);
+}
+
+.quiz-bar__time {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--ink) calc(var(--time-left) * 100%),
+    var(--edge) calc(var(--time-left) * 100%)
+  );
+}
+
+.quiz-bar__points {
+  font: 700 1rem var(--font-sign);
+  white-space: nowrap;
+}

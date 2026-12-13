@@ -1,0 +1,69 @@
+.dev {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+
+.dev__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dev__title {
+  margin: 0;
+  font: 700 1.5rem/1 var(--font-sign);
+}
+
+.dev__section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dev__heading {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
+  font: 700 1.375rem/1.1 var(--font-sign);
+}
+
+.dev__caption,
+.dev__note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.dev__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dev__row--baseline {
+  align-items: flex-end;
+}
+
+.dev__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dev__icon circle {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.dev__sheet-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}

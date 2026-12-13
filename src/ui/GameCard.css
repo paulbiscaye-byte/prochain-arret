@@ -1,0 +1,50 @@
+.game-card {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.game-card:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: 2px;
+}
+
+.game-card__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.game-card__name {
+  display: block;
+  font: 700 1.125rem/1.1 var(--font-sign);
+}
+
+.game-card__description {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.game-card__level {
+  padding: 2px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 99px;
+  color: var(--muted);
+  font: 600 0.8125rem var(--font-text);
+  white-space: nowrap;
+}

@@ -1,0 +1,34 @@
+.answer-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answer-slots__slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 14px;
+  border: 1.5px dashed var(--edge);
+  border-radius: 12px;
+  color: var(--muted);
+  font: 600 1.0625rem/1.15 var(--font-sign);
+}
+
+.answer-slots__slot--found {
+  border-style: solid;
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, var(--bg));
+  color: var(--ink);
+  animation: pulse 200ms ease-out;
+}
+
+.answer-slots__sign {
+  margin-left: auto;
+  color: var(--ok);
+  font-weight: 700;
+}

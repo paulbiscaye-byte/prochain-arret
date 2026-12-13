@@ -1,0 +1,19 @@
+.station-plate {
+  align-self: stretch;
+  margin: 0;
+  padding: 15px 20px 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--plate-top), var(--plate) 60%, var(--plate-bottom));
+  color: var(--plate-ink);
+  outline: 2.5px solid var(--plate-ink);
+  outline-offset: -7px;
+  box-shadow:
+    0 2px 0 var(--shadow),
+    0 6px 14px -8px var(--shadow),
+    0 6px 14px -8px var(--shadow);
+  font: 500 2rem/1.05 var(--font-sign);
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}

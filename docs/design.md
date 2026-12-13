@@ -40,6 +40,8 @@ Le reste est blanc, bleu nuit et gris bleuté, pour que les couleurs des lignes 
 | `--ok` | `#11804a` | `#52d390` | Juste |
 | `--ko` | `#c42034` | `#ff7480` | Faux, oublié |
 | `--plate` | `#1a2b66` | identique | Plaque de station, bandeaux de marque |
+| `--scrim` | `#0d1430` à 45 % | `#000000` à 60 % | Voile derrière une feuille (`Sheet`) |
+| `--shadow` | `#0a1028` à 25 % | `#000000` à 40 % | Ombre courte de la plaque, segment choisi |
 
 La plaque utilise un dégradé vertical très léger, de `#22377a` à `#16255a`, pour l'effet émaillé. Dans `tokens.css`, ces deux couleurs sont `--plate-top` et `--plate-bottom`, et le blanc du filet et des lettres est `--plate-ink`.
 
@@ -95,7 +97,7 @@ Rien en dessous de 13 px, sauf le « bis » des pastilles, qui fait partie du sy
 - Grille de 4 px. Marge latérale des écrans : 16 px. Espacement vertical entre blocs : 14 px. Entre options : 8 px.
 - Rayons : 12 px pour les options, boutons, plaques et champs ; 14 px pour les cartes de jeu ; 16 à 18 px pour les panneaux ; arrondi complet pour les étiquettes.
 - Zones tactiles d'au moins 44 × 44 px. Les options font 48 px de haut et le bouton principal 52 px.
-- Ombres : presque aucune. Seule la plaque a une ombre courte, celle d'un objet posé.
+- Ombres : presque aucune. La plaque a une ombre courte, celle d'un objet posé ; le segment choisi d'un `SegmentedControl` a une ombre d'un pixel, comme dans la maquette.
 
 ## Composants
 
@@ -104,13 +106,13 @@ Rien en dessous de 13 px, sauf le « bis » des pastilles, qui fait partie du sy
 | **LinePill** (pastille) | Disque pour le métro, carré à coins arrondis (24 %) pour le RER, pilule pour le tram. Tailles de 16 à 96 px. Texte à 52 % de la taille. « bis » en exposant à 55 %. `aria-label="Ligne 7"`. |
 | **StationPlate** (plaque) | Fond `--plate` dégradé, filet blanc de 2,5 px à 7 px du bord (`outline` + `outline-offset` négatif), lettres blanches Semi Condensed 500. Pleine largeur dans un écran de question. Noms longs sur 2 lignes, jamais tronqués. |
 | **OptionButton** | États : repos (contour `--edge`), sélectionné (fond `--sel`, ✓), juste, faux, oublié, désactivé. Le texte peut passer sur 2 lignes. |
-| **PillGrid** | Grille de 4 colonnes. États après validation : trouvée (couleur pleine, pastille verte ✓), oubliée (pointillés `--ko`, pastille « ! »), en trop (opacité 40 %, pastille ✕), hors sujet (opacité 20 %, désaturée). |
+| **PillGrid** | Grille de 4 colonnes. Pastille choisie avant validation : anneau plein `--sel` et pastille ✓ `--sel`. États après validation : trouvée (couleur pleine, pastille verte ✓), oubliée (pointillés `--ko`, pastille « ! »), en trop (opacité 40 %, pastille ✕), hors sujet (opacité 20 %, désaturée). |
 | **AnswerSlots** (mode Saisie) | Une case par réponse attendue : pointillés et libellé gris « Terminus 2 » tant qu'elle est vide, contour et fond verts avec ✓ une fois trouvée. |
 | **TextAnswerField** | Champ de 48 px, contour `--sel` de 2 px. `autocapitalize="none"`, `autocorrect="off"`, `spellcheck="false"`, `autocomplete="off"`, `enterkeyhint="go"`. Toujours visible au-dessus du clavier (voir plus bas). |
 | **AttemptNotice** | Bandeau `--ko` à 10 % : raison de l'erreur, nombre d'erreurs, lien « Passer ». |
 | **LineDiagram** (plan de ligne) | Voir ci-dessous. |
 | **ProgressMap** | Une rangée par ligne de 38 colonnes de points (le maximum actuel) et 3 px entre rangées. Point coloré si la station est maîtrisée, `--edge` sinon. |
-| **QuizBar** | ✕ pour quitter, 10 segments (vert juste, rouge faux, encre pour la question en cours, `--edge` à venir), points. Pour Quiz express, une barre de temps qui se vide. |
+| **QuizBar** | ✕ pour quitter, 10 segments (vert juste, rouge faux, moitié vert moitié rouge presque, encre pour la question en cours, `--edge` à venir), points. Pour Quiz express, une barre de temps qui se vide. |
 | **FeedbackPanel** | Fond `--surface` collé en bas, titre (« Juste ! », « Presque : 4 sur 5 », « Raté »), phrase d'explication, bouton « Question suivante ». |
 | **GameCard** | Tuile d'icône de 44 px (petit dessin aux couleurs des lignes), nom, une ligne de description, étiquette de niveau. |
 | **SegmentedControl** | Réseau (« Métro » / « + RER et tram »), Réponses (« Choix » / « Saisie »), Thème. |
@@ -160,7 +162,7 @@ Les écrans « à dessiner » suivent les mêmes composants. Pas besoin de nouve
 
 - Contraste AA minimum pour tout texte. Sur les pastilles, la couleur du texte vient des données IDFM.
 - Le numéro de ligne est toujours écrit, et les états ne reposent jamais sur la couleur seule (✓, ✕, !, pointillés).
-- Annonces pour lecteur d'écran : `aria-live="polite"` sur le panneau d'explication et sur les retours de saisie.
+- Annonces pour lecteur d'écran : le panneau d'explication et les retours de saisie sont lus par une région `aria-live="polite"` unique, présente dès le démarrage (`Announcer`), car une région créée déjà remplie n'est presque jamais lue.
 - L'appli reste utilisable avec la taille de texte du système agrandie (unités en `rem` pour le texte).
 
 ## Rédaction
