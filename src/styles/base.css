@@ -64,4 +64,11 @@ button:not(:disabled, [aria-disabled='true']):active {
     animation: none !important;
     transition: none !important;
   }
+
+  /* Curseur du champ fixe (docs/design.md, Mouvement). Chrome sait le faire ; Safari garde
+     pour l'instant son curseur clignotant, qu'aucune règle ne peut arrêter. */
+  input,
+  textarea {
+    caret-animation: manual;
+  }
 }

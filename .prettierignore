@@ -7,3 +7,7 @@ dist/
 data/
 public/data/
 package-lock.json
+
+# Résultats des tests de bout en bout
+test-results/
+playwright-report/

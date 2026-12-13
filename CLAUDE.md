@@ -59,8 +59,9 @@ Les scripts seront créés en T0.1 :
 ```
 npm run dev          # serveur de développement
 npm test             # tests unitaires (Vitest)
+npm run test:e2e     # tests de bout en bout (Playwright, site construit, Chrome du Mac)
 npm run lint
-npm run build        # build de production dans dist/
+npm run build        # build de production dans dist/, puis vérification des budgets de poids
 npm run data:build   # régénère public/data/network.json (ajouter -- --refresh pour retélécharger)
 npm run data:check   # vérifie network.json
 ```

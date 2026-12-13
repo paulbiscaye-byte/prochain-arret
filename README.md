@@ -30,9 +30,10 @@ Puis ouvrir http://localhost:5173.
 | --------------------- | ------------------------------------------------------- |
 | `npm run dev`         | serveur de développement                                |
 | `npm test`            | tests unitaires (Vitest)                                |
+| `npm run test:e2e`    | tests de bout en bout (Playwright, Chrome du Mac)       |
 | `npm run lint`        | vérifie le code (ESLint) et sa mise en forme (Prettier) |
 | `npm run format`      | remet le code en forme (Prettier)                       |
-| `npm run build`       | vérifie les types et construit le site dans `dist/`     |
+| `npm run build`       | vérifie les types, construit `dist/` et les budgets     |
 | `npm run preview`     | sert le contenu de `dist/` en local                     |
 | `npm run icons:build` | redessine les icônes dans `public/icons/`               |
 | `npm run data:build`  | régénère les données du réseau                          |

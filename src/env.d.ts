@@ -1,3 +1,5 @@
+/// <reference types="vite-plugin-pwa/react" />
+
 // Valeurs posées au moment du build par vite.config.ts.
 
 /** Version de l'appli, reprise de package.json. */

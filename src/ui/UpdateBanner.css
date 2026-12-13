@@ -1,0 +1,68 @@
+/* Le bas de la page peut défiler au-dessus du bandeau. */
+:root.has-update-banner body {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+
+/* Collé en bas, au-dessus du contenu ; les feuilles (<dialog>) passent devant. */
+.update-banner {
+  position: fixed;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 456px;
+  margin: 0 auto;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: var(--sel);
+  color: var(--selink);
+  box-shadow: 0 4px 16px var(--shadow);
+  animation: update-banner-up 200ms ease-out;
+}
+
+.update-banner__text {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.update-banner__reload,
+.update-banner__later {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.update-banner__reload {
+  padding: 0 14px;
+  background: var(--selink);
+  color: var(--sel);
+  font: 700 1rem/1 var(--font-sign);
+}
+
+.update-banner__later {
+  background: transparent;
+  color: var(--selink);
+  font-size: 1rem;
+}
+
+.update-banner__reload:focus-visible,
+.update-banner__later:focus-visible {
+  outline: 3px solid var(--selink);
+  outline-offset: 2px;
+}
+
+@keyframes update-banner-up {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}

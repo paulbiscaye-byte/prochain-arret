@@ -19,6 +19,7 @@ import { Sheet } from '../ui/Sheet';
 import { StationPlate } from '../ui/StationPlate';
 import { TextAnswerField } from '../ui/TextAnswerField';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { UpdateBanner } from '../ui/UpdateBanner';
 import './DevComponents.css';
 
 /**
@@ -75,6 +76,7 @@ export function DevDemos({ network }: { network: NetworkIndex }) {
       <GameCardsDemo lines={samples.lines} forked={samples.forked} />
       <SegmentedDemo />
       <SheetDemo samples={samples} />
+      <UpdateBannerDemo />
     </>
   );
 }
@@ -409,6 +411,19 @@ function SheetDemo({ samples }: { samples: Samples }) {
         />
         <PrimaryButton onClick={() => setOpen(false)}>Jouer</PrimaryButton>
       </Sheet>
+    </Section>
+  );
+}
+
+function UpdateBannerDemo() {
+  const [shown, setShown] = useState(false);
+  return (
+    <Section title="UpdateBanner">
+      <Caption>
+        Collé en bas de l’écran quand une nouvelle version est prête, jamais pendant une partie.
+      </Caption>
+      <PrimaryButton onClick={() => setShown(true)}>Montrer le bandeau</PrimaryButton>
+      {shown && <UpdateBanner onReload={() => setShown(false)} onLater={() => setShown(false)} />}
     </Section>
   );
 }

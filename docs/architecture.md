@@ -12,7 +12,7 @@
 | Navigation | React Router, en mode navigateur | Adresses lisibles, bouton retour du téléphone. |
 | PWA | `vite-plugin-pwa` (Workbox) | Installation sur l'écran d'accueil et fonctionnement hors ligne. |
 | Polices | `@fontsource/barlow` et `@fontsource/barlow-semi-condensed` | Servies avec l'appli, donc disponibles hors ligne. |
-| Tests | Vitest pour la logique ; Playwright pour un parcours de bout en bout sur un écran mobile (phase 3) | La logique du jeu est la partie critique. |
+| Tests | Vitest pour la logique ; Playwright pour un parcours de bout en bout sur un écran mobile (phase 3), avec le Chrome installé sur le Mac (`channel: 'chrome'`) | La logique du jeu est la partie critique. |
 | Scripts de données | TypeScript exécuté directement par Node, sans outil en plus | Mêmes types que l'appli. |
 | Code source | Git, dépôt GitHub privé | Historique, sauvegarde, et source des déploiements. |
 | Hébergement | Vercel, offre Hobby (gratuite pour un usage personnel non commercial), reliée au dépôt GitHub | Déploiement à chaque push, une adresse d'aperçu par branche, adresse `*.vercel.app` gratuite. Vite est reconnu automatiquement. |
@@ -39,6 +39,7 @@
 │  ├─ order.ts              ordre des stations, terminus, embranchements, boucles (testé)
 │  ├─ aliases.ts            alias des stations : parties de noms composés et alias.json (testé)
 │  ├─ report.ts             écrit data/rapport.md
+│  ├─ check-budgets.ts      budgets de poids (voir Budgets), lancé à la fin de npm run build
 │  └─ check-network.ts      vérifications de donnees.md, aussi lancées par data:build et les tests
 ├─ public/
 │  ├─ data/network.json       généré, versionné
@@ -73,14 +74,16 @@
 │  │                          AnswerSlots, TextAnswerField, LineDiagram, ProgressMap, QuizBar,
 │  │                          FeedbackPanel, GameCard, GameIcons, SegmentedControl, Sheet,
 │  │                          PageHeader…), useKeyboardViewport (clavier du téléphone),
-│  │                          vibrate
+│  │                          vibrate, UpdateBanner (bandeau de mise à jour)
 │  ├─ screens/                Home, LaunchSheet, QuizScreen (et quizStates : états des
 │  │                          propositions, bouton « Valider »), LineGameScreen, ResultsScreen,
 │  │                          SettingsScreen, AboutScreen, DevComponents ; gameInfo (nom,
 │  │                          description, niveau et dessin de chaque jeu)
 │  ├─ env.d.ts                versions posées au build (__APP_VERSION__, __APP_BUILD__)
-│  └─ styles/                 tokens.css, base.css, fonts.css
+│  └─ styles/                 tokens.css, base.css, fonts.css, contrast.test.ts (contrastes)
+├─ playwright.config.ts       tests de bout en bout : site construit, écran de 360 × 740
 └─ tests/                     tests de bout en bout (les tests unitaires sont à côté du code)
+   └─ partie.spec.ts          parties complètes, mode avion, budgets de temps, animations réduites
 ```
 
 **Règle d'or** : `src/domain/` n'importe jamais React ni le navigateur. Tout ce qui décide (questions, score, maîtrise, saisie) y vit et y est testé. Les écrans ne font qu'afficher et transmettre les actions.
@@ -184,8 +187,11 @@ interface Persisted {
 
 ## Hors ligne et mises à jour
 
-- Workbox met en cache l'appli, les polices, les icônes et `network.json` (stratégie : cache d'abord, mise à jour en arrière-plan).
+- Workbox précharge l'appli, les polices, les icônes et `network.json` à l'installation du service worker : tout est servi depuis le cache, et change seulement avec une nouvelle version (donc par le bandeau).
 - Quand une nouvelle version est prête, un petit bandeau propose « Nouvelle version disponible, recharger ». On ne recharge jamais en pleine partie.
+  - `UpdatePrompt` (`src/App.tsx`) utilise `useRegisterSW` de `vite-plugin-pwa` (`registerType: 'prompt'`) et montre `UpdateBanner` hors des adresses `/jeu/…` (partie et écran de fin) ; il attend le retour à l'accueil.
+  - « Recharger » active le nouveau service worker, puis la page se recharge ; ✕ cache le bandeau ; il revient si l'appli trouve encore une nouvelle version, ou au prochain lancement.
+  - Une appli installée reste ouverte longtemps : on cherche une nouvelle version chaque fois qu'elle revient au premier plan.
 - `network.json` contient sa `version`. En cas de changement, les maîtrises des stations disparues sont ignorées.
 
 ## Déploiement
@@ -240,6 +246,12 @@ interface Persisted {
 | Premier affichage en 4G | < 2 s |
 | Démarrage d'une partie | < 300 ms |
 | Animations | 60 images par seconde sur un téléphone moyen |
+
+**Vérification** :
+
+- les poids par `scripts/check-budgets.ts`, à la fin de chaque `npm run build` (sur le Mac comme sur Vercel) : un build trop lourd échoue ;
+- les temps par `npm run test:e2e`, sur le site construit, dans Chrome sur le Mac : premier affichage avec un réseau « Slow 4G » (150 ms, 1,6 Mbit/s), démarrage d'une partie du toucher sur « Jouer » à la barre du quiz. Le processeur du Mac est plus rapide que celui d'un téléphone : ces mesures sont des garde-fous, pas des mesures de téléphone ;
+- les animations : rien de mesuré automatiquement, à regarder sur téléphone.
 
 ## Navigateurs visés
 

@@ -116,6 +116,7 @@ Rien en dessous de 13 px, sauf le « bis » des pastilles, qui fait partie du sy
 | **FeedbackPanel** | Fond `--surface` collé en bas, titre (« Juste ! », « Presque : 4 sur 5 », « Raté »), phrase d'explication, bouton « Question suivante ». |
 | **GameCard** | Tuile d'icône de 44 px (petit dessin aux couleurs des lignes), nom, une ligne de description, étiquette de niveau. |
 | **SegmentedControl** | Réseau (« Métro » / « + RER et tram »), Réponses (« Choix » / « Saisie »), Thème. |
+| **UpdateBanner** | Bandeau `--sel` collé en bas, au-dessus du contenu : « Nouvelle version disponible », bouton « Recharger » (fond `--selink`) et ✕ « Plus tard ». Il laisse de la place sous le contenu et s'annonce par `Announcer`. Jamais pendant une partie ni sur son écran de fin (choix fait en T3.4, faute de règle). |
 
 ### Plan de ligne
 
@@ -165,11 +166,11 @@ Les écrans « à dessiner » suivent les mêmes composants. Pas besoin de nouve
 - **Faux** : petit tremblement horizontal (200 ms).
 - **La ligne** : le cercle se remplit, puis le nom apparaît en fondu.
 - **Vibration** (`navigator.vibrate`, Android seulement) : 15 ms si juste, 2 × 30 ms si faux. Désactivable dans les Réglages.
-- Si `prefers-reduced-motion` est activé : aucune animation, et le curseur du champ ne clignote pas.
+- Si `prefers-reduced-motion` est activé : aucune animation, et le curseur du champ ne clignote pas (`caret-animation: manual` : Chrome le fait, Safari garde pour l'instant son curseur clignotant, qu'aucune règle CSS ne peut arrêter). L'absence d'animation est vérifiée par le test de bout en bout ; le curseur, à l'œil.
 
 ## Accessibilité
 
-- Contraste AA minimum pour tout texte. Sur les pastilles, la couleur du texte vient des données IDFM.
+- Contraste AA minimum pour tout texte. Sur les pastilles, la couleur du texte vient des données IDFM. `src/styles/contrast.test.ts` vérifie les paires texte-fond listées dans le test (à compléter à chaque nouvelle paire), en Jour et en Nuit, et les pastilles de `network.json` ; un signe seul (le ✓ vert d'une proposition trouvée) doit atteindre 3:1.
 - Le numéro de ligne est toujours écrit, et les états ne reposent jamais sur la couleur seule (✓, ✕, !, pointillés).
 - Annonces pour lecteur d'écran : le panneau d'explication et les retours de saisie sont lus par une région `aria-live="polite"` unique, présente dès le démarrage (`Announcer`), car une région créée déjà remplie n'est presque jamais lue.
 - L'appli reste utilisable avec la taille de texte du système agrandie (unités en `rem` pour le texte).

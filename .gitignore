@@ -20,3 +20,7 @@ data/raw/
 .env
 .env.*
 .claude/settings.local.json
+
+# Playwright (résultats des tests de bout en bout)
+test-results/
+playwright-report/

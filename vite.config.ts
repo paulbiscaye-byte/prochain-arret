@@ -12,7 +12,7 @@ export default defineConfig({
     react(),
     VitePWA({
       // Jamais de rechargement automatique (docs/architecture.md, Hors ligne) : une nouvelle
-      // version prend le relais une fois l'appli fermée. Le bandeau arrive en T3.4.
+      // version est proposée par un bandeau (src/App.tsx, UpdatePrompt), hors partie.
       registerType: 'prompt',
       // Les icônes sont déjà prises par globPatterns : sinon elles seraient listées deux fois.
       includeManifestIcons: false,
