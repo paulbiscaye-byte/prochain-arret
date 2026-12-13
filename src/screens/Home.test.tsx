@@ -27,11 +27,11 @@ function render(progress: Progress = defaultProgress(), failed = false) {
 }
 
 describe('Accueil', () => {
-  it('affiche le titre, la série et le bouton Nuit (Jour par défaut)', () => {
+  it('affiche le titre et la série, sans bouton de thème', () => {
     const html = render();
     expect(html).toContain('Prochain arrêt');
     expect(html).toContain('Série : 0 jour');
-    expect(html).toContain('aria-label="Passer en mode Nuit"');
+    expect(html).not.toContain('Passer en mode');
   });
 
   it('la carte de progression : une rangée par ligne, un point par station', () => {

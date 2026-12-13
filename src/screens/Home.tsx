@@ -13,7 +13,6 @@ import { GameCard } from '../ui/GameCard';
 import { percentLabel, streakLabel } from '../ui/labels';
 import { ProgressMap } from '../ui/ProgressMap';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { ThemeToggle } from '../ui/ThemeToggle';
 import { gameList } from './gameInfo';
 import { LaunchSheet } from './LaunchSheet';
 import './Home.css';
@@ -86,7 +85,6 @@ export function HomeView({
           Prochain arrêt
         </h1>
         <span className="home-streak">{streakLabel(displayedStreak(progress.streak, today))}</span>
-        <ThemeToggle />
       </header>
 
       {failed && (
