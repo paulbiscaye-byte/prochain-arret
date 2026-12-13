@@ -67,3 +67,17 @@
   color: var(--muted);
   font-size: 0.9375rem;
 }
+
+/* Le plan de ligne défile dans une boîte de la hauteur qu'il aura pendant une partie. */
+.dev__diagram {
+  display: flex;
+  flex-direction: column;
+  height: 440px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 8px;
+}
+
+.dev__diagram > * {
+  flex: 1;
+}

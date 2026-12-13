@@ -1,0 +1,198 @@
+/* Plan de ligne (docs/design.md, Plan de ligne ; maquette 4). La couleur de la ligne vient
+   des données (--line-color) ; tout le reste vient des jetons. */
+.line-diagram {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font: 500 0.9375rem/1.15 var(--font-sign);
+}
+
+.line-diagram:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: -3px;
+}
+
+/* « ↑ 24 stations plus haut, 14 trouvées », collé en haut, par-dessus le plan. */
+.line-diagram__more {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 24px;
+  margin: 0 0 -24px;
+  padding-left: 34px;
+  background: var(--bg);
+  color: var(--muted);
+  font: 500 0.8125rem/24px var(--font-text);
+}
+
+.line-diagram__more::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 6px;
+  background: repeating-linear-gradient(var(--line-color) 0 4px, transparent 4px 8px);
+}
+
+.line-diagram__more.is-empty {
+  visibility: hidden;
+}
+
+.line-diagram__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line-diagram__stop {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 26px;
+  padding: 4px 6px 4px 34px;
+  border-radius: 8px;
+}
+
+/* Le trait, puis le cercle de la station. */
+.line-diagram__stop::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 6px;
+  background: var(--line-color);
+}
+
+.line-diagram__stop::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 7px;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  box-sizing: border-box;
+  border: 3px solid var(--line-color);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+/* Terminus : cercle de 18 px contourné d'encre, le trait s'arrête au centre. */
+.line-diagram__stop--terminus-top::before {
+  top: 50%;
+}
+
+.line-diagram__stop--terminus-bottom::before {
+  bottom: 50%;
+}
+
+.line-diagram__stop--terminus-top::after,
+.line-diagram__stop--terminus-bottom::after {
+  left: 5px;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  border-color: var(--ink);
+}
+
+.line-diagram__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Révélée par « Je sèche » : en gris clair. */
+.line-diagram__stop--missed .line-diagram__name {
+  color: var(--muted);
+}
+
+/* Case vide : sa largeur dépend de la longueur du vrai nom. */
+.line-diagram__gap {
+  display: block;
+  height: 12px;
+  box-sizing: border-box;
+  border: 1px dashed var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+/* Station qui vient d'être trouvée. */
+.line-diagram__stop.is-new {
+  background: color-mix(in srgb, var(--line-color) 24%, transparent);
+}
+
+.line-diagram__typed {
+  margin-left: auto;
+  color: var(--ok);
+  font: normal 600 0.8125rem var(--font-text);
+  white-space: nowrap;
+}
+
+/* Colonnes d'une fourche ou d'une boucle, de même largeur. */
+.line-diagram__columns {
+  display: grid;
+  grid-template-columns: repeat(var(--branches), minmax(0, 1fr));
+  font-size: 0.875rem;
+}
+
+/* Fourche : le trait part à angle droit, coin arrondi de 14 px, vers chaque autre colonne. */
+.line-diagram__fork,
+.line-diagram__join {
+  position: relative;
+  height: 20px;
+}
+
+.line-diagram__fork::before,
+.line-diagram__join::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 6px;
+  background: var(--line-color);
+}
+
+.line-diagram__arm {
+  position: absolute;
+  left: 11px;
+  width: calc(var(--arm) * 100% / var(--branches));
+  height: 14px;
+  box-sizing: content-box;
+  border: 6px solid var(--line-color);
+  border-left: 0;
+}
+
+.line-diagram__fork .line-diagram__arm {
+  top: 0;
+  border-bottom: 0;
+  border-top-right-radius: 14px;
+}
+
+/* Les branches se rejoignent : le même coin, à l'envers. */
+.line-diagram__join .line-diagram__arm {
+  bottom: 0;
+  border-top: 0;
+  border-bottom-right-radius: 14px;
+}
+
+/* Sens unique d'une boucle : une flèche sur le trait. */
+.line-diagram__oneway {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 34px;
+  color: var(--muted);
+  font: 700 0.875rem/20px var(--font-sign);
+}
+
+.line-diagram__oneway::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 6px;
+  background: var(--line-color);
+}

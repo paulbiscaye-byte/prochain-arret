@@ -53,6 +53,7 @@
 │  │  ├─ match.ts             reconnaissance tolérante d'une saisie parmi des candidats
 │  │  ├─ rng.ts               aléatoire reproductible (mulberry32 avec une graine)
 │  │  ├─ geo.ts               distance à vol d'oiseau entre deux stations (Q6)
+│  │  ├─ lineLayout.ts        mise en page d'un plan de ligne : tronc, fourche, boucle
 │  │  ├─ questions/
 │  │  │  ├─ types.ts          Question, Answer, Verdict
 │  │  │  ├─ registry.ts       id → générateur, modes où chaque type existe (`typeModes`)

@@ -9,6 +9,7 @@ import { AttemptNotice } from '../ui/AttemptNotice';
 import { FeedbackPanel } from '../ui/FeedbackPanel';
 import { feedbackTitle } from '../ui/labels';
 import { GameCard } from '../ui/GameCard';
+import { LineDiagram, type StopState } from '../ui/LineDiagram';
 import { LinePill } from '../ui/LinePill';
 import { OptionButton, type OptionState } from '../ui/OptionButton';
 import { PillGrid, type PillState } from '../ui/PillGrid';
@@ -77,6 +78,7 @@ export function DevDemos({ network }: { network: NetworkIndex }) {
       <SegmentedDemo />
       <SheetDemo samples={samples} />
       <UpdateBannerDemo />
+      <LineDiagramDemo samples={samples} />
     </>
   );
 }
@@ -424,6 +426,78 @@ function UpdateBannerDemo() {
       </Caption>
       <PrimaryButton onClick={() => setShown(true)}>Montrer le bandeau</PrimaryButton>
       {shown && <UpdateBanner onReload={() => setShown(false)} onLater={() => setShown(false)} />}
+    </Section>
+  );
+}
+
+type DiagramMode = 'tout' | 'partie' | 'seche';
+
+/**
+ * Plan de ligne (roadmap T4.3) : chaque ligne du réseau, tout affiché, en cours de partie
+ * (une station sur deux trouvée, puis « Trouver une station » pour la surbrillance et le
+ * défilement), ou après « Je sèche ».
+ */
+function LineDiagramDemo({ samples }: { samples: Samples }) {
+  const { lines, forked, name } = samples;
+  const [lineId, setLineId] = useState(forked.id);
+  const [mode, setMode] = useState<DiagramMode>('partie');
+  const [found, setFound] = useState<string[]>([]);
+  const [highlight, setHighlight] = useState<{ id: string; typed?: string; key: number }>();
+  const line = lines.find((l) => l.id === lineId) ?? forked;
+  // En partie : une station sur deux, dans l'ordre de la ligne, est déjà trouvée.
+  const half = line.stationIds.filter((_, i) => i % 2 === 0);
+  const stateOf = (id: string): StopState =>
+    mode === 'tout' || half.includes(id) || found.includes(id)
+      ? 'found'
+      : mode === 'seche'
+        ? 'missed'
+        : 'hidden';
+  const findOne = () => {
+    const next = line.stationIds.find((id) => stateOf(id) === 'hidden');
+    if (!next) return;
+    setFound([...found, next]);
+    // Une fois sur deux, l'entrée a été « corrigée » : on montre ce qui a été tapé.
+    const typed = found.length % 2 === 0 ? name(next).toLowerCase().slice(0, -1) : undefined;
+    setHighlight({ id: next, typed, key: (highlight?.key ?? 0) + 1 });
+  };
+
+  return (
+    <Section title="LineDiagram">
+      <PillGrid
+        label="Ligne du plan"
+        lines={lines}
+        states={{ [line.id]: 'selected' }}
+        onToggle={(id) => {
+          setLineId(id);
+          setFound([]);
+          setHighlight(undefined);
+        }}
+        size={44}
+      />
+      <SegmentedControl
+        label="État du plan"
+        value={mode}
+        onChange={(m) => {
+          setMode(m);
+          setFound([]);
+          setHighlight(undefined);
+        }}
+        options={[
+          { value: 'tout', label: 'Tout' },
+          { value: 'partie', label: 'En partie' },
+          { value: 'seche', label: 'Je sèche' },
+        ]}
+      />
+      {mode === 'partie' && <PrimaryButton onClick={findOne}>Trouver une station</PrimaryButton>}
+      <div className="dev__diagram">
+        <LineDiagram
+          key={line.id}
+          line={line}
+          stationName={name}
+          stateOf={stateOf}
+          highlight={highlight}
+        />
+      </div>
     </Section>
   );
 }

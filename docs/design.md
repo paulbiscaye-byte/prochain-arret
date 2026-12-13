@@ -126,7 +126,8 @@ Rien en dessous de 13 px, sauf le « bis » des pastilles, qui fait partie du sy
 - **Station pas encore trouvée** : barre `--surface` de 12 px de haut, en pointillés `--edge`. Sa largeur varie de 55 à 85 % selon la longueur du vrai nom, ce qui donne un indice discret.
 - **Station qui vient d'être trouvée** : fond de la couleur de la ligne à 24 % pendant 1,5 s. À droite, « tapé « … » ✓ » si l'entrée a été corrigée.
 - **Embranchement** : le trait part à angle droit avec un coin arrondi de 14 px, puis deux colonnes de même largeur.
-- **Boucle (7bis, 10)** : les stations à sens unique sont sur une petite boucle à droite du trait, avec une flèche de sens.
+- **Boucle (7bis, 10)** : les stations à sens unique sont sur une petite boucle à droite du trait, avec une flèche de sens. Dessin (T4.3) : le trait se sépare comme pour une fourche ; à gauche, sur le trait, le côté décrit par `paths` ; à droite, l'autre côté (`oneWay`), dans l'ordre de l'écran ; une flèche ↓ ou ↑ en haut de chaque colonne, lue « Sens unique vers … » ; puis les deux colonnes se rejoignent, avec le même coin arrondi, à l'envers.
+- **Mise en page** : calculée par `src/domain/lineLayout.ts` (testée) : tronc commun puis fourche, branches qui se rejoignent, ou boucle. Le plan défile dans sa propre boîte ; la ligne « ↑ … plus haut » est posée par-dessus, en haut, et n'apparaît que si des stations sont cachées au-dessus.
 - **Hors écran** : une ligne en pointillés « ↑ 24 stations plus haut, 14 trouvées ». Le plan défile pour montrer la dernière station trouvée.
 
 ### Champ de saisie et clavier
