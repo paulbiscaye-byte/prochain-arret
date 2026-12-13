@@ -1,0 +1,136 @@
+/* Partie de quiz (maquettes 2, 2 bis et 3). L'écran suit la partie visible de la page
+   (--vv-height, --vv-top) : le champ de saisie reste au-dessus du clavier, même sur iOS. */
+.quiz {
+  position: fixed;
+  top: var(--vv-top, 0);
+  right: 0;
+  left: 0;
+  height: var(--vv-height, 100dvh);
+  overflow: hidden;
+}
+
+.quiz__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+
+.quiz__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Place pour l'anneau de focus et la pulsation des propositions. */
+  margin: 0 -6px;
+  padding: 4px 6px;
+}
+
+.quiz__foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quiz__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  text-align: center;
+}
+
+.quiz__title {
+  margin: 0;
+  font: 700 1.75rem/1.1 var(--font-sign);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.quiz__ask {
+  margin: 0;
+  font: 700 1.5rem/1.1 var(--font-sign);
+  text-wrap: balance;
+}
+
+.quiz__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.quiz__options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz__options--lines {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.quiz__skip {
+  align-self: flex-end;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.quiz__skip:focus-visible,
+.quiz__secondary:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: 2px;
+}
+
+.quiz--message {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+}
+
+.quiz__message {
+  margin: 0;
+  text-align: center;
+}
+
+.quiz__quit-text {
+  margin: 0;
+}
+
+.quiz__quit-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quiz__secondary {
+  min-height: 48px;
+  border: 1.5px solid var(--edge);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--ko);
+  font: 700 1.125rem/1.1 var(--font-sign);
+  cursor: pointer;
+}

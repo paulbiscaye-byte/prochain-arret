@@ -59,6 +59,8 @@
 │  │  ├─ scoring.ts           juste, presque, faux ; points
 │  │  ├─ mastery.ts           niveaux de maîtrise, poids de tirage, pourcentage
 │  │  ├─ streak.ts            série de jours, jour à Paris
+│  │  ├─ saisie.ts            une entrée tapée en Saisie : trouvée, fausse (avec son message), déjà donnée, inconnue, ambiguë
+│  │  ├─ share.ts             texte partagé en fin de partie
 │  │  └─ testing/realNetwork.ts  le vrai network.json, pour les tests seulement
 │  ├─ games/                  une configuration par jeu (types, proportions, chrono, modes permis)
 │  ├─ state/
@@ -70,8 +72,10 @@
 │  ├─ ui/                     composants (LinePill, StationPlate, OptionButton, PillGrid,
 │  │                          AnswerSlots, TextAnswerField, LineDiagram, ProgressMap, QuizBar,
 │  │                          FeedbackPanel, GameCard, GameIcons, SegmentedControl, Sheet,
-│  │                          PageHeader…)
-│  ├─ screens/                Home, LaunchSheet, QuizScreen, LineGameScreen, ResultsScreen,
+│  │                          PageHeader…), useKeyboardViewport (clavier du téléphone),
+│  │                          vibrate
+│  ├─ screens/                Home, LaunchSheet, QuizScreen (et quizStates : états des
+│  │                          propositions, bouton « Valider »), LineGameScreen, ResultsScreen,
 │  │                          SettingsScreen, AboutScreen, DevComponents ; gameInfo (nom,
 │  │                          description, niveau et dessin de chaque jeu)
 │  ├─ env.d.ts                versions posées au build (__APP_VERSION__, __APP_BUILD__)

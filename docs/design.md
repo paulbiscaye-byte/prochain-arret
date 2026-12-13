@@ -144,8 +144,17 @@ La maquette dessine un clavier pour montrer la place qu'il prend. Dans l'appli, 
 | Partie, mode Saisie | Maquette 2 bis |
 | La ligne | Maquette 4 |
 | Lancement d'un jeu | À dessiner. Feuille qui monte du bas : nom, description, record, réglages du jeu (Réponses Choix ou Saisie ; choix de la ligne pour Focus ligne et La ligne), bouton « Jouer ». Les réglages sont mémorisés par jeu. |
-| Fin de partie | À dessiner. Score en très grand, badge record, série, liste des questions ratées (chacune : pastille ou plaque, et bonne réponse), boutons « Rejouer », « Partager » et « Accueil ». |
+| Fin de partie | Dessinée en T3.3 (`ResultsScreen`, même adresse que la partie) : nom du jeu, score en très grand (« 7,5 / 10 »), badge « Nouveau record » (fond `--ok`), série, puis « À revoir » : chaque question ratée ou « presque », avec sa pastille ou sa plaque, son intitulé et la phrase d'explication complète (« Aucune erreur » sinon). Boutons « Rejouer » (principal), « Partager » et « Accueil ». Après une copie : « Résultat copié. Colle-le dans un message. » |
 | Réglages et À propos | Liste simple (`/reglages`) : Réseau, Thème (Jour, Nuit, Automatique), Vibrations (Activées, Coupées), Ta progression (Exporter, Importer, Réinitialiser, avec confirmation dans la page), lien vers À propos (`/a-propos` : crédits, licences, versions de l'appli et des données). On y va par le lien « Réglages et À propos » en bas de l'accueil. |
+
+**Partie de quiz** (choix faits en T3.3, faute de règle, à valider par Paul) :
+
+- une proposition **unique** à toucher (Q2, Q4 en Choix, Q2 en Saisie) : la réponse part au toucher, sans « Valider » ; quand il en faut plusieurs, « Valider · 2 sur 3 » (ou « Valider » pour Q3) ;
+- en Saisie, un lien « Passer » reste sous le champ tant qu'aucun bandeau n'est affiché (le bandeau a le sien) ; les entrées inconnues, ambiguës (« Plusieurs stations : … Précise ta réponse. ») ou déjà données s'affichent dans le même bandeau, sans compter comme une erreur ;
+- ✕ (ou le bouton retour du téléphone) ouvre une feuille « Quitter ? Cette partie ne sera pas comptée. » avec « Continuer la partie » et « Quitter » ;
+- la dernière question se termine par « Voir le résultat » : c'est là que la partie est enregistrée ;
+- en Saisie, le champ reste sous le panneau d'explication (« OK pour continuer ») : il garde le focus, le clavier ne se ferme pas, et « OK » passe à la question suivante ;
+- pas de vibration pour « presque ».
 
 Les écrans « à dessiner » suivent les mêmes composants. Pas besoin de nouvelle maquette : on valide sur téléphone pendant la phase 3.
 

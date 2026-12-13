@@ -6,6 +6,8 @@ interface TextAnswerFieldProps {
   onChange: (value: string) => void;
   /** Touche « OK » du clavier. Le champ garde le focus : le clavier ne se ferme pas. */
   onSubmit: (value: string) => void;
+  /** « OK » sur un champ vide (par exemple pour passer à la question suivante). */
+  onEmptySubmit?: () => void;
   /** Lu par les lecteurs d'écran : « Ta réponse ». */
   label: string;
   placeholder?: string;
@@ -21,6 +23,7 @@ export function TextAnswerField({
   value,
   onChange,
   onSubmit,
+  onEmptySubmit,
   label,
   placeholder,
   disabled = false,
@@ -34,6 +37,7 @@ export function TextAnswerField({
       onSubmit={(event) => {
         event.preventDefault();
         if (value.trim()) onSubmit(value);
+        else onEmptySubmit?.();
       }}
     >
       <label className="visually-hidden" htmlFor={id}>
