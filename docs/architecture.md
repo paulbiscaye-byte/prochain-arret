@@ -52,10 +52,12 @@
 │  │  ├─ normalize.ts         normalisation du texte saisi
 │  │  ├─ match.ts             reconnaissance tolérante d'une saisie parmi des candidats
 │  │  ├─ rng.ts               aléatoire reproductible (mulberry32 avec une graine)
+│  │  ├─ geo.ts               distance à vol d'oiseau entre deux stations (Q6)
 │  │  ├─ questions/
 │  │  │  ├─ types.ts          Question, Answer, Verdict
-│  │  │  ├─ registry.ts       id → générateur
-│  │  │  ├─ terminusDeLigne.ts, ligneDuTerminus.ts, lignesDeStation.ts, …
+│  │  │  ├─ registry.ts       id → générateur, modes où chaque type existe (`typeModes`)
+│  │  │  ├─ terminusDeLigne.ts, ligneDuTerminus.ts, lignesDeStation.ts, stationEntreLignes.ts,
+│  │  │  │  stationSuivante.ts, intrus.ts, plusGrosseCorrespondance.ts, nombreDeStations.ts
 │  │  ├─ session.ts           déroulé d'une partie : file de questions, réponses, score
 │  │  ├─ scoring.ts           juste, presque, faux ; points
 │  │  ├─ mastery.ts           niveaux de maîtrise, poids de tirage, pourcentage
@@ -105,7 +107,7 @@ interface GenContext {
 interface Question {
   key: string;                   // unique et stable, ex. "terminus-de-ligne:M7"
   type: QuestionTypeId;
-  subject: Subject;              // { kind: 'station', id } | { kind: 'terminus', lineId }
+  subject: Subject;              // { kind: 'station', id } | { kind: 'terminus', lineId } | { kind: 'line', lineId } (Q8, sans maîtrise)
   prompt: { text: string; plate?: string; pill?: string; hint?: string };
   input:
     | { kind: 'options'; options: Option[]; select: 'one' | { exactly: number } }
@@ -130,6 +132,8 @@ type Generator = (ctx: GenContext) => Question | null; // null = rien de sûr à
 - `select` de la grille : `'one'` pour Q2 en Saisie, `{ exactly: 2 }` si la station est terminus de deux lignes, `'any'` pour Q3 (on ne dit pas combien de lignes chercher).
 - `slots` vaut en général le nombre de réponses attendues (Q1 : une case par terminus). Pour Q4 en Saisie, `expected` contient **toutes** les stations qui relient les deux lignes et `slots` vaut 1 : n'importe laquelle est juste.
 - Un sujet de poids nul n'est jamais tiré.
+- Q6 (intrus) et Q8 (fourchettes) n'existent qu'en Choix (`typeModes` dans `registry.ts`) : en Saisie, leur générateur rend `null`.
+- **Configuration d'un jeu** (`GameConfig`, `src/games/`) : `mix` donne les types et leurs parts (arrondies au plus fort reste) ; une part peut avoir des types de rechange tirés au hasard (`or`, Focus ligne : Q4 ou Q8). Si un type ne donne rien, la session essaie ses rechanges, puis les autres types du jeu, de la plus grosse part à la plus petite. `perLine` : le jeu exige une ligne et garde son record par ligne (`focus:M7`, `Session.recordKey`).
 - Chaque générateur renvoie `null` plutôt qu'une question douteuse ([règle commune](jeux.md#catalogue-des-types-de-questions)). La session essaie alors un autre type ou un autre sujet.
 - Les **tests de propriétés** font tourner chaque générateur 1 000 fois avec des graines différentes, sur tout le réseau, et vérifient :
   - qu'au moins une réponse est attendue ;

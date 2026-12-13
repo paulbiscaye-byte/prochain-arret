@@ -6,7 +6,10 @@ import type { Network } from '../network';
 import { createRng } from '../rng';
 import { scopeNetwork, type ScopedNetwork } from '../scope';
 import { realNetwork } from '../testing/realNetwork';
-import { generators, questionTypes } from './registry';
+import { distanceMeters } from '../geo';
+import { NEAR_METERS } from './intrus';
+import { generators, questionTypes, typeModes } from './registry';
+import { stepsOf } from './stationSuivante';
 import type { AnswerMode, GenContext, Question, QuestionTypeId, Subject, Verdict } from './types';
 
 const RUNS = 1000;
@@ -84,6 +87,12 @@ const verdictAllWrong = (q: Question): Verdict => {
 
 /** Le texte cite-t-il cette station (son nom) ou cette ligne (son numéro, en mot entier) ? */
 function mentions(net: ScopedNetwork, text: string, id: string): boolean {
+  // Fourchette de Q8 (« 20-24 ») : l'explication donne le nombre exact.
+  const range = /^(\d+)-(\d+)$/.exec(id);
+  if (range) {
+    const n = Number(/(\d+)\u00a0stations/.exec(text)?.[1]);
+    return n >= Number(range[1]) && n <= Number(range[2]);
+  }
   const station = net.station(id);
   if (station) return text.includes(station.name);
   const label = net.line(id)!.label;
@@ -121,7 +130,7 @@ function walkLines(net: ScopedNetwork, stationId: string): string[] {
 
 /** Vérifie dans le réseau qu'une réponse est vraie pour cette question. */
 function isTrue(net: ScopedNetwork, q: Question, id: string): boolean {
-  const [, rest] = q.key.split(':');
+  const [, rest, more] = q.key.split(':');
   switch (q.type) {
     case 'terminus-de-ligne':
       return net.line(rest)!.terminus.includes(id);
@@ -133,6 +142,32 @@ function isTrue(net: ScopedNetwork, q: Question, id: string): boolean {
       const [a, b] = rest.split('+');
       const lines = net.station(id)?.lineIds ?? [];
       return lines.includes(a) && lines.includes(b);
+    }
+    case 'station-suivante': {
+      // Dans un sens de chaque chemin qui finit au terminus de l'énoncé, la station juste
+      // après A.
+      const [a] = more.split('>');
+      const towards = net
+        .line(rest)!
+        .terminus.find((t) => q.prompt.text.includes(`direction ${net.station(t)!.name}`))!;
+      return net.line(rest)!.paths.some((p) =>
+        [p, [...p].reverse()].some((seq) => {
+          const i = seq.indexOf(a);
+          return seq[seq.length - 1] === towards && i >= 0 && seq[i + 1] === id;
+        }),
+      );
+    }
+    case 'intrus':
+      return !(net.station(id)?.lineIds.includes(rest) ?? true);
+    case 'plus-grosse-correspondance': {
+      const count = (s: string) => net.station(s)!.lineIds.length;
+      const own = net.line(rest)!.stationIds;
+      return own.includes(id) && own.every((s) => count(s) <= count(id));
+    }
+    case 'nombre-de-stations': {
+      const [low, high] = id.split('-').map(Number);
+      const n = net.line(rest)!.stationIds.length;
+      return n >= low && n <= high;
     }
   }
 }
@@ -149,8 +184,14 @@ function checkQuestion(net: ScopedNetwork, q: Question, type: QuestionTypeId, mo
     expect(q.expected).not.toContain(id);
     expect(isTrue(net, q, id)).toBe(false);
   }
-  // Et toutes les réponses vraies sont attendues (en Choix de Q4, une seule figure parmi les options).
-  if (!(q.type === 'station-entre-lignes' && mode === 'choix')) {
+  // Et toutes les réponses vraies sont attendues (en Choix de Q4, une seule figure parmi les
+  // options ; pour l'intrus, toute station hors de la ligne est « vraie » ; Q8 n'a qu'une
+  // fourchette juste par construction).
+  if (
+    !(q.type === 'station-entre-lignes' && mode === 'choix') &&
+    q.type !== 'intrus' &&
+    q.type !== 'nombre-de-stations'
+  ) {
     expect([...q.expected].sort(), `${q.key} oublie une réponse`).toEqual(allTrue(net, q).sort());
   }
   if (q.type === 'lignes-de-station') {
@@ -218,6 +259,11 @@ describe.each(questionTypes)('%s : tests de propriétés', (type) => {
       it(`${RUNS} tirages, ${scopeName}, ${mode}`, () => {
         for (let seed = 1; seed <= RUNS; seed++) {
           const q = generate(ctx(net, seed, mode));
+          // L'intrus et les fourchettes n'existent qu'en Choix.
+          if (!typeModes(type).includes(mode)) {
+            expect(q).toBeNull();
+            continue;
+          }
           expect(q, `graine ${seed}`).not.toBeNull();
           checkQuestion(net, q!, type, mode);
         }
@@ -226,14 +272,25 @@ describe.each(questionTypes)('%s : tests de propriétés', (type) => {
   }
 
   it('respecte la ligne imposée', () => {
-    for (const mode of ['choix', 'saisie'] as const) {
+    for (const mode of typeModes(type)) {
       for (const line of base.lines) {
         for (let seed = 1; seed <= 20; seed++) {
           const q = generate(ctx(base, seed, mode, { line: line.id }));
+          // Q7 seulement si le maximum est unique, Q8 seulement à partir de 5 stations.
+          if (
+            q === null &&
+            (type === 'plus-grosse-correspondance' || type === 'nombre-de-stations')
+          ) {
+            continue;
+          }
           expect(q, `${line.id}, graine ${seed}`).not.toBeNull();
           const [, rest] = q!.key.split(':');
           const touches =
-            type === 'terminus-de-ligne'
+            type === 'terminus-de-ligne' ||
+            type === 'station-suivante' ||
+            type === 'intrus' ||
+            type === 'plus-grosse-correspondance' ||
+            type === 'nombre-de-stations'
               ? rest === line.id
               : type === 'station-entre-lignes'
                 ? rest.split('+').includes(line.id)
@@ -251,6 +308,7 @@ describe.each(questionTypes)('%s : tests de propriétés', (type) => {
     for (const mode of ['choix', 'saisie'] as const) {
       const subjects: Subject[] = [
         ...base.lines.map((l) => ({ kind: 'terminus' as const, lineId: l.id })),
+        ...base.lines.map((l) => ({ kind: 'line' as const, lineId: l.id })),
         ...base.stations.map((s) => ({ kind: 'station' as const, id: s.id })),
       ];
       for (const subject of subjects) {
@@ -276,8 +334,9 @@ describe.each(questionTypes)('%s : tests de propriétés', (type) => {
 
   it('ne repose jamais une question déjà posée, puis rend null une fois tout épuisé', () => {
     const exclude = new Set<string>();
-    for (let i = 0; i < 2000; i++) {
-      const q = generate(ctx(base, i, 'saisie', { exclude }));
+    const mode = typeModes(type).includes('saisie') ? 'saisie' : 'choix';
+    for (let i = 0; i < 5000; i++) {
+      const q = generate(ctx(base, i, mode, { exclude }));
       if (q === null) return;
       expect(exclude.has(q.key)).toBe(false);
       exclude.add(q.key);
@@ -448,7 +507,8 @@ describe('station-entre-lignes', () => {
         extra: [],
       };
       expect(q.explain(found)).toBe(
-        'Montparnasse – Bienvenüe relie la 4 et la 12. Elles se croisent aussi à Marcadet – Poissonniers.',
+        // La ligne imposée (Focus ligne) est nommée en premier.
+        'Montparnasse – Bienvenüe relie la 12 et la 4. Elles se croisent aussi à Marcadet – Poissonniers.',
       );
       return;
     }
@@ -467,5 +527,142 @@ describe('station-entre-lignes', () => {
         expect(walk, `${q.key} : ${o.id}`).toBe(false);
       }
     }
+  });
+});
+
+describe('station-suivante', () => {
+  const q5 = (line: string, seed: number, mode: AnswerMode = 'choix') =>
+    generators['station-suivante'](ctx(base, seed, mode, { line }))!;
+
+  it('ne pose jamais de question sur un tronçon à sens unique', () => {
+    for (const lineId of ['M7bis', 'M10']) {
+      const line = base.line(lineId)!;
+      const oneWay = new Set(line.oneWay!.flatMap((o) => o.stationIds));
+      expect(oneWay.size).toBeGreaterThan(0);
+      for (const step of stepsOf(line)) {
+        for (const id of [step.a, step.b, step.c]) expect(oneWay.has(id), id).toBe(false);
+      }
+      for (let seed = 1; seed <= 200; seed++) {
+        const q = q5(lineId, seed);
+        const [a] = q.key.split(':')[2].split('>');
+        for (const id of [a, ...q.expected]) expect(oneWay.has(id), q.key).toBe(false);
+        expect(q.explain(verdictAllRight(q))).not.toMatch(
+          new RegExp([...oneWay].map((id) => base.station(id)!.name).join('|')),
+        );
+      }
+    }
+  });
+
+  it('ne demande jamais la station d’après le terminus, ni celle d’avant le terminus', () => {
+    for (const line of base.lines) {
+      for (const step of stepsOf(line)) {
+        expect(line.terminus).toContain(step.towards);
+        expect(step.b).not.toBe(step.towards);
+        expect(step.a).not.toBe(step.towards);
+      }
+    }
+  });
+
+  it('lève l’ambiguïté de la fourche de la 7 par le terminus', () => {
+    const steps = stepsOf(base.line('M7')!).filter((s) => s.a === 'maison-blanche');
+    const towards = Object.fromEntries(steps.map((s) => [s.towards, s.b]));
+    expect(Object.keys(towards).sort()).toEqual(
+      ['la-courneuve-8-mai-1945', 'mairie-d-ivry', 'villejuif-louis-aragon'].sort(),
+    );
+    expect(towards['villejuif-louis-aragon']).not.toBe(towards['mairie-d-ivry']);
+  });
+
+  it('formule l’énoncé et l’explication', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const q = q5('M1', seed);
+      expect(q.prompt.text).toMatch(
+        /^Ligne 1, direction .+\u00a0: après .+, quelle est la station suivante\u00a0\?$/,
+      );
+      expect(q.explain(verdictAllRight(q))).toMatch(/^Direction .+\u00a0: .+ → .+ → .+\.$/);
+    }
+  });
+
+  it('en Saisie, une station à trouver', () => {
+    expect(q5('M1', 1, 'saisie').input).toMatchObject({ kind: 'text', slots: 1 });
+  });
+});
+
+describe('intrus', () => {
+  it('propose 3 stations de la ligne et un intrus à moins de 800 m', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const q = generators.intrus(ctx(base, seed, 'choix'))!;
+      const lineId = q.key.split(':')[1];
+      const line = base.line(lineId)!;
+      const intrus = base.station(q.expected[0])!;
+      expect(intrus.lineIds).not.toContain(lineId);
+      const near = base.stationsOf(lineId).some((s) => distanceMeters(s, intrus) < NEAR_METERS);
+      expect(near, q.key).toBe(true);
+      const options = q.input.kind === 'options' ? q.input.options : [];
+      expect(options.filter((o) => line.stationIds.includes(o.id))).toHaveLength(3);
+      expect(q.explain(verdictAllRight(q))).toMatch(/ est sur .+, pas sur (la|le) .+\.$/);
+    }
+  });
+
+  it('n’existe pas en Saisie', () => {
+    expect(generators.intrus(ctx(base, 1, 'saisie'))).toBeNull();
+  });
+});
+
+describe('plus-grosse-correspondance', () => {
+  it('n’est posée que si le maximum est unique', () => {
+    let asked = 0;
+    for (const line of base.lines) {
+      const counts = line.stationIds.map((id) => base.station(id)!.lineIds.length);
+      const max = Math.max(...counts);
+      const unique = counts.filter((c) => c === max).length === 1;
+      const q = generators['plus-grosse-correspondance'](ctx(base, 1, 'choix', { line: line.id }));
+      expect(q !== null, line.id).toBe(unique && max >= 2);
+      if (q) asked++;
+    }
+    expect(asked).toBeGreaterThan(0);
+    // La 3bis : Porte des Lilas et Gambetta ont chacune 2 lignes.
+    expect(
+      generators['plus-grosse-correspondance'](ctx(base, 1, 'choix', { line: 'M3bis' })),
+    ).toBeNull();
+  });
+
+  it('cite les lignes de la station', () => {
+    const q = generators['plus-grosse-correspondance'](ctx(base, 1, 'choix', { line: 'M1' }))!;
+    expect(q.prompt.text).toBe(
+      'Sur la ligne 1, quelle station a le plus de correspondances\u00a0?',
+    );
+    expect(q.explain(verdictAllRight(q))).toMatch(/^.+, avec \d\u00a0lignes\u00a0: [\d, et]+\.$/);
+  });
+});
+
+describe('nombre-de-stations', () => {
+  it('propose 4 fourchettes de 5 dont une seule contient la réponse', () => {
+    for (const line of base.lines) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const q = generators['nombre-de-stations'](ctx(base, seed, 'choix', { line: line.id }));
+        if (line.stationIds.length < 5) {
+          expect(q).toBeNull();
+          continue;
+        }
+        const options = q!.input.kind === 'options' ? q!.input.options : [];
+        expect(options).toHaveLength(4);
+        for (const o of options) expect(o.label).toMatch(/^\d+ à \d+$/);
+        const n = line.stationIds.length;
+        const right = options.filter((o) => {
+          const [low, high] = o.id.split('-').map(Number);
+          return n >= low && n <= high && high - low === 4;
+        });
+        expect(right.map((o) => o.id)).toEqual(q!.expected);
+      }
+    }
+  });
+
+  it('n’a pas de maîtrise propre, et n’existe pas en Saisie', () => {
+    const q = generators['nombre-de-stations'](ctx(base, 1, 'choix', { line: 'M7' }))!;
+    expect(q.subject).toEqual({ kind: 'line', lineId: 'M7' });
+    expect(q.explain(verdictAllRight(q))).toBe(
+      `La ligne 7 compte ${base.line('M7')!.stationIds.length}\u00a0stations, toutes branches comprises.`,
+    );
+    expect(generators['nombre-de-stations'](ctx(base, 1, 'saisie'))).toBeNull();
   });
 });

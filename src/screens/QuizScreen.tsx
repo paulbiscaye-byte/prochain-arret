@@ -14,7 +14,8 @@ import {
   type GameConfig,
   type Session,
 } from '../domain/session';
-import { NBSP } from '../domain/questions/wording';
+import { NBSP, shortLine } from '../domain/questions/wording';
+import { isMastered } from '../domain/mastery';
 import { displayedStreak, parisDay } from '../domain/streak';
 import { games } from '../games';
 import { useNetwork } from '../state/network';
@@ -89,16 +90,29 @@ export function QuizScreen() {
     );
   }
 
-  const config = games[info.id];
+  const config: GameConfig = games[info.id];
+  const net = scopeNetwork(state.network.network, settings.scope);
+  // Focus ligne : la ligne choisie dans la feuille de lancement, qui doit être du périmètre.
+  const line = config.perLine ? settings.games[info.id].line : undefined;
+  const lineObj = line ? net.line(line) : undefined;
+  if (config.perLine && !lineObj) return <Navigate to="/" replace />;
+
   if (phase.kind === 'results') {
     const { progress } = appStore.getState();
+    const lineStations = lineObj ? net.stationsOf(lineObj.id) : [];
+    const mastered = lineStations.filter((s) => isMastered(progress.mastery, s.id)).length;
     return (
       <ResultsScreen
-        gameName={info.name}
+        gameName={lineObj ? `${info.name} ${lineObj.label}` : info.name}
         session={phase.session}
         newRecord={phase.newRecord}
         streak={displayedStreak(progress.streak, parisDay(new Date()))}
-        net={scopeNetwork(state.network.network, settings.scope)}
+        net={net}
+        note={
+          lineObj
+            ? `Tu maîtrises ${mastered} des ${lineStations.length}${NBSP}stations de ${shortLine(lineObj)}.`
+            : undefined
+        }
         onReplay={() => setPhase({ kind: 'playing', round: phase.round + 1 })}
         onHome={goHome}
       />
@@ -108,9 +122,10 @@ export function QuizScreen() {
     <QuizGame
       key={phase.round}
       config={config}
-      // Le périmètre et le mode sont lus au début de la partie, puis ne bougent plus.
-      net={scopeNetwork(state.network.network, settings.scope)}
+      // Le périmètre, le mode et la ligne sont lus au début de la partie, puis ne bougent plus.
+      net={net}
       mode={settings.games[info.id].mode}
+      line={line}
       onFinish={(session) => {
         const newRecord = saveFinishedGame(session);
         setPhase({ kind: 'results', round: phase.round, session, newRecord });
@@ -124,6 +139,8 @@ interface QuizGameProps {
   config: GameConfig;
   net: ScopedNetwork;
   mode: AnswerMode;
+  /** Ligne choisie (Focus ligne). */
+  line?: string;
   onFinish: (session: Session) => void;
   onQuit: () => void;
 }
@@ -138,6 +155,7 @@ function QuizGame(props: QuizGameProps) {
       config,
       net: props.net,
       mode: props.mode,
+      line: props.line,
       rng: createRng(randomSeed()),
       mastery: appStore.getState().progress.mastery,
     }),

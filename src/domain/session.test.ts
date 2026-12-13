@@ -188,7 +188,13 @@ describe('fin de partie', () => {
 
   it('refuse une partie non terminée, ou sans question', () => {
     expect(() => recordFinishedGame(emptyProgress, start(1), '2026-12-13')).toThrow();
-    const empty: Session = { gameId: 'essai', mode: 'choix', questions: [], results: [] };
+    const empty: Session = {
+      gameId: 'essai',
+      mode: 'choix',
+      recordKey: 'essai',
+      questions: [],
+      results: [],
+    };
     expect(() => recordFinishedGame(emptyProgress, empty, '2026-12-13')).toThrow();
   });
 });

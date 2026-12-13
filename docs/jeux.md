@@ -182,29 +182,36 @@ Chaque type est un générateur qui reçoit le réseau (filtré sur le périmèt
 - **Énoncé** : « Ligne {L}, direction {Terminus} : après {A}, quelle est la station suivante ? »
 - **Réponse** : choix unique parmi 4 stations.
 - **Génération** : le sens est toujours donné par un terminus. Avant un embranchement, on choisit un terminus qui lève l'ambiguïté. On exclut les tronçons à sens unique (la boucle de la 7bis, la boucle d'Auteuil de la 10) et la dernière station avant le terminus.
-- **Leurres** : la station précédente, la station à deux arrêts, une station d'une autre branche.
+- **Leurres** : la station précédente, la station à deux arrêts, une station d'une autre branche. S'il en manque (la 3bis n'a que 4 stations) : d'autres stations de la ligne, puis les stations les plus proches de A.
 - **Explication** : « Direction {T} : {A} → {B} → {C}. »
+- **Sujet pour la maîtrise** : la station B (la réponse).
 
 ### Q6 · `intrus` (phase 4)
 
 - **Énoncé** : « Laquelle de ces stations n'est pas sur la ligne {L} ? »
 - **Réponse** : choix unique parmi 4 : 3 stations de la ligne et 1 intrus.
-- **Intrus** : une station géographiquement proche de la ligne (à moins de 800 m d'une de ses stations) mais qui n'y est pas.
-- **Explication** : « {Intrus} est sur la ligne {M}, pas sur la {L}. »
+- **Intrus** : une station géographiquement proche de la ligne (à moins de 800 m d'une de ses stations) mais qui n'y est pas. Jamais une station reliée à la ligne par un couloir (douteux). Les 3 stations de la ligne sont tirées parmi les 6 les plus proches de l'intrus.
+- **Explication** : « {Intrus} est sur la ligne {M}, pas sur la {L}. » (« sur les lignes 8 et 9 » s'il en a plusieurs).
+- **Sujet pour la maîtrise** : l'intrus.
 
 ### Q7 · `plus-grosse-correspondance` (phase 4)
 
 - **Énoncé** : « Sur la ligne {L}, quelle station a le plus de correspondances ? »
 - **Réponse** : choix unique parmi 4 stations de la ligne.
 - **Génération** : seulement si le maximum est **unique**. On compte les lignes du périmètre qui s'arrêtent à la station, couloirs exclus.
+- **Leurres** : d'autres stations de la ligne, de préférence des correspondances.
 - **Explication** : « {Station}, avec {n} lignes : {liste}. »
+- **Sujet pour la maîtrise** : la station.
 
 ### Q8 · `nombre-de-stations` (phase 4, rare)
 
 - **Énoncé** : « Combien de stations compte la ligne {L} ? »
 - **Réponse** : 4 fourchettes de 5, dont une contient la bonne réponse (exemple : « 20 à 24 »).
 - **Définition** : les stations distinctes de la ligne, toutes branches comprises.
+- **Fourchettes** : alignées sur les multiples de 5 (« 35 à 39 »), à partir de 5. Une ligne de moins de 5 stations (3bis) n'a pas de Q8.
+- **Explication** : « La ligne {L} compte {n} stations », plus « , toutes branches comprises » si elle a un embranchement.
 - **Fréquence** : au plus 1 par partie, et seulement dans Focus ligne.
+- **Maîtrise** : aucune. La question porte sur la ligne entière, qui n'a pas de niveau de maîtrise.
 
 ### Idées pour plus tard (hors V1)
 
@@ -238,8 +245,11 @@ Chaque type est un générateur qui reçoit le réseau (filtré sur le périmèt
   - 2 Q6 ;
   - 1 Q7, remplacée par un Q5 si elle n'est pas générable ;
   - 2 Q3 sur des stations de la ligne ;
-  - 1 Q4 avec A = la ligne choisie ou Q8.
-- **Fin** : en plus de l'écran de fin habituel, « Tu maîtrises {k} des {n} stations de la {L} » et un bouton « Jouer La ligne {L} ».
+  - 1 Q4 avec A = la ligne choisie ou Q8 : l'un ou l'autre au hasard, à chances égales (choix fait en T4.1, à valider par Paul).
+- **Remplacements** : une Q7 impossible devient une Q5 ; en Saisie, Q6 n'existe pas et devient aussi une Q5 (la plus grosse part du jeu), et Q8 n'existe pas, donc la dernière part est toujours une Q4. S'il n'y a plus rien, un autre type du jeu.
+- **Q5 en double** : « après Crimée » vers l'un ou l'autre terminus d'une fourche est la même question, posée une seule fois.
+- **Feuille de lancement** : « Ma ligne » (la dernière ligne jouée) seule en haut, déjà choisie, puis « Autres lignes » dans l'ordre du réseau. Sans « Ma ligne », aucune ligne n'est choisie et le bouton dit « Choisis une ligne ». La ligne devient « Ma ligne » au toucher de « Jouer ». Le record affiché est celui de la ligne choisie.
+- **Fin** : en plus de l'écran de fin habituel, « Tu maîtrises {k} des {n} stations de la {L} » et un bouton « Jouer La ligne {L} ». Le nom du jeu porte le numéro de la ligne (« Focus ligne 7 »), sur l'écran de fin et dans le texte partagé. Le bouton « Jouer La ligne {L} » arrive avec le jeu La ligne (T4.4) : pas de bouton vers un jeu absent.
 
 ### 4. Quiz express (phase 4)
 

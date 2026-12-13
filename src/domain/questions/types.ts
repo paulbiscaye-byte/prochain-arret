@@ -6,10 +6,23 @@ import type { ScopedNetwork } from '../scope';
 export type AnswerMode = 'choix' | 'saisie';
 
 export type QuestionTypeId =
-  'terminus-de-ligne' | 'ligne-du-terminus' | 'lignes-de-station' | 'station-entre-lignes';
+  | 'terminus-de-ligne'
+  | 'ligne-du-terminus'
+  | 'lignes-de-station'
+  | 'station-entre-lignes'
+  | 'station-suivante'
+  | 'intrus'
+  | 'plus-grosse-correspondance'
+  | 'nombre-de-stations';
 
-/** Ce que la maîtrise suit : une station, ou les terminus d'une ligne. */
-export type Subject = { kind: 'station'; id: string } | { kind: 'terminus'; lineId: string };
+/**
+ * Le sujet d'une question. La maîtrise suit une station, ou les terminus d'une ligne ; une
+ * question sur la ligne entière (Q8, nombre de stations) n'a pas de maîtrise propre.
+ */
+export type Subject =
+  | { kind: 'station'; id: string }
+  | { kind: 'terminus'; lineId: string }
+  | { kind: 'line'; lineId: string };
 
 export interface GenContext {
   /** Réseau déjà filtré sur le périmètre. */
@@ -34,7 +47,7 @@ export interface Option {
 export type Selection = 'one' | { exactly: number } | 'any';
 
 export type QuestionInput =
-  /** Propositions de stations (Q1, Q4) ou de lignes (Q2) en mode Choix. */
+  /** Propositions de stations (Q1, Q4 à Q7), de lignes (Q2) ou de fourchettes (Q8) en mode Choix. */
   | { kind: 'options'; options: Option[]; select: 'one' | { exactly: number } }
   /** Grille de toutes les pastilles du périmètre (Q3, et Q2 en mode Saisie). */
   | { kind: 'pills'; lineIds: string[]; select: Selection }

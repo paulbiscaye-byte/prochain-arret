@@ -42,7 +42,8 @@
   font: 700 1rem/1.3 var(--font-sign);
 }
 
-.results__streak {
+.results__streak,
+.results__note-line {
   color: var(--muted);
   font-weight: 600;
 }

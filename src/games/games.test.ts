@@ -4,10 +4,12 @@ import type { Answer, Question } from '../domain/questions/types';
 import { createRng } from '../domain/rng';
 import { scopeNetwork } from '../domain/scope';
 import {
+  type GameConfig,
   answerCurrent,
   createSession,
   currentQuestion,
   isFinished,
+  recordFinishedGame,
   sessionScore,
 } from '../domain/session';
 import { realNetwork } from '../domain/testing/realNetwork';
@@ -38,12 +40,24 @@ it('Correspondances : cocher une ligne rejointe par un couloir reste juste', () 
   expect(checked).toBeGreaterThan(0);
 });
 
+const shareGames = gameIds.filter((id) => !('perLine' in games[id]));
+
 describe.each(gameIds)('jeu %s', (id) => {
-  const config = games[id];
+  const config: GameConfig = games[id];
+  // Focus ligne : une partie sur chaque ligne, à tour de rôle.
+  const lineFor = (seed: number) =>
+    config.perLine ? net.lines[seed % net.lines.length].id : undefined;
 
   it.each(config.modes)('partie complète en %s : 10 questions sans doublon', (mode) => {
     for (let seed = 0; seed < 100; seed++) {
-      let s = createSession({ config, net, mode, rng: createRng(seed), mastery: {} });
+      let s = createSession({
+        config,
+        net,
+        mode,
+        rng: createRng(seed),
+        mastery: {},
+        line: lineFor(seed),
+      });
       expect(s.questions).toHaveLength(10);
       expect(new Set(s.questions.map((q) => q.key)).size).toBe(10);
       while (!isFinished(s)) s = answerCurrent(s, right(currentQuestion(s)!));
@@ -52,16 +66,19 @@ describe.each(gameIds)('jeu %s', (id) => {
     }
   });
 
-  it.each(config.modes)('respecte 70 %% et 30 %% en %s', (mode) => {
-    for (let seed = 0; seed < 20; seed++) {
-      const s = createSession({ config, net, mode, rng: createRng(seed), mastery: {} });
-      expect(s.questions.filter((q) => q.type === config.mix[0].type)).toHaveLength(7);
-      expect(s.questions.filter((q) => q.type === config.mix[1].type)).toHaveLength(3);
-    }
-  });
+  it.skipIf(!shareGames.includes(id)).each(config.modes)(
+    'respecte 70 %% et 30 %% en %s',
+    (mode) => {
+      for (let seed = 0; seed < 20; seed++) {
+        const s = createSession({ config, net, mode, rng: createRng(seed), mastery: {} });
+        expect(s.questions.filter((q) => q.type === config.mix[0].type)).toHaveLength(7);
+        expect(s.questions.filter((q) => q.type === config.mix[1].type)).toHaveLength(3);
+      }
+    },
+  );
 
   it.each(config.modes)('tout faux ou passé en %s : 0', (mode) => {
-    let s = createSession({ config, net, mode, rng: createRng(9), mastery: {} });
+    let s = createSession({ config, net, mode, rng: createRng(9), mastery: {}, line: lineFor(9) });
     while (!isFinished(s)) {
       const q = currentQuestion(s)!;
       const wrong =
@@ -71,5 +88,110 @@ describe.each(gameIds)('jeu %s', (id) => {
       s = answerCurrent(s, { ids: wrong ? [wrong] : [] });
     }
     expect(sessionScore(s)).toBe(0);
+  });
+});
+
+describe('Focus ligne', () => {
+  const config = games['focus-ligne'];
+  const count = (qs: Question[], type: string) => qs.filter((q) => q.type === type).length;
+  const onLine = (q: Question, line: string) => {
+    const [, rest] = q.key.split(':');
+    if (q.type === 'lignes-de-station') return net.station(rest)!.lineIds.includes(line);
+    if (q.type === 'station-entre-lignes') return rest.split('+').includes(line);
+    return rest === line;
+  };
+
+  it('exige une ligne', () => {
+    expect(() =>
+      createSession({ config, net, mode: 'choix', rng: createRng(1), mastery: {} }),
+    ).toThrow();
+  });
+
+  it('pose 10 questions sur la ligne choisie, dans la répartition de jeux.md', () => {
+    for (const line of net.lines) {
+      for (let seed = 0; seed < 20; seed++) {
+        const s = createSession({
+          config,
+          net,
+          mode: 'choix',
+          rng: createRng(seed),
+          mastery: {},
+          line: line.id,
+        });
+        const qs = s.questions;
+        expect(qs, line.id).toHaveLength(10);
+        for (const q of qs) expect(onLine(q, line.id), q.key).toBe(true);
+        // Q8 au plus une fois, et à la place de Q4.
+        expect(count(qs, 'nombre-de-stations')).toBeLessThanOrEqual(1);
+        // La 7 a tout ce qu'il faut : la répartition exacte.
+        if (line.id === 'M7') {
+          expect(count(qs, 'terminus-de-ligne')).toBe(1);
+          expect(count(qs, 'station-suivante')).toBe(3);
+          expect(count(qs, 'intrus')).toBe(2);
+          expect(count(qs, 'plus-grosse-correspondance')).toBe(1);
+          expect(count(qs, 'lignes-de-station')).toBe(2);
+          expect(count(qs, 'station-entre-lignes') + count(qs, 'nombre-de-stations')).toBe(1);
+        }
+        // Q4 nomme d'abord la ligne choisie.
+        for (const q of qs.filter((x) => x.type === 'station-entre-lignes')) {
+          expect(q.prompt.text.startsWith(`Quelle station relie la ligne ${line.label} `)).toBe(
+            true,
+          );
+        }
+      }
+    }
+  });
+
+  it('remplace Q7 par Q5 quand le maximum n’est pas unique (3bis)', () => {
+    const s = createSession({
+      config,
+      net,
+      mode: 'choix',
+      rng: createRng(3),
+      mastery: {},
+      line: 'M3bis',
+    });
+    expect(count(s.questions, 'plus-grosse-correspondance')).toBe(0);
+  });
+
+  it('en Saisie, ni intrus ni fourchettes', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const s = createSession({
+        config,
+        net,
+        mode: 'saisie',
+        rng: createRng(seed),
+        mastery: {},
+        line: 'M7',
+      });
+      expect(s.questions).toHaveLength(10);
+      expect(count(s.questions, 'intrus') + count(s.questions, 'nombre-de-stations')).toBe(0);
+    }
+  });
+
+  it('garde le record par ligne', () => {
+    let s = createSession({
+      config,
+      net,
+      mode: 'choix',
+      rng: createRng(1),
+      mastery: {},
+      line: 'M7',
+    });
+    expect(s.recordKey).toBe('focus:M7');
+    while (!isFinished(s)) s = answerCurrent(s, right(currentQuestion(s)!));
+    const { progress, newRecord } = recordFinishedGame(
+      {
+        mastery: {},
+        records: { 'focus:M1': { score: 10, day: '2026-12-12' } },
+        streak: { current: 0, best: 0, lastDay: '' },
+        played: 0,
+      },
+      s,
+      '2026-12-13',
+    );
+    expect(newRecord).toBe(true);
+    expect(progress.records['focus:M7']).toEqual({ score: 10, day: '2026-12-13' });
+    expect(progress.records['focus:M1'].score).toBe(10);
   });
 });

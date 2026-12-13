@@ -12,11 +12,19 @@ import { extendStreak, type Streak } from './streak';
 /** Configuration d'un jeu du moteur de questions (src/games/). */
 export interface GameConfig {
   id: string;
-  /** Types de questions et leur part, ex. 70 % de Q1 et 30 % de Q2. */
-  mix: readonly { type: QuestionTypeId; share: number }[];
+  /**
+   * Types de questions et leur part, ex. 70 % de Q1 et 30 % de Q2. `or` : chaque question de
+   * cette part est, au hasard, de ce type ou d'un de ces autres types (Focus ligne : Q4 ou Q8).
+   */
+  mix: readonly { type: QuestionTypeId; share: number; or?: readonly QuestionTypeId[] }[];
   /** Nombre de questions d'une partie. */
   questionCount: number;
   modes: readonly AnswerMode[];
+  /**
+   * Le jeu porte sur une ligne choisie (Focus ligne) : la partie exige une ligne, et le record
+   * est gardé par ligne, sous la clé « focus:M7 ».
+   */
+  perLine?: { recordPrefix: string };
 }
 
 /** Meilleur résultat d'un jeu. */
@@ -43,6 +51,10 @@ export interface QuestionResult {
 export interface Session {
   gameId: string;
   mode: AnswerMode;
+  /** Ligne choisie (Focus ligne). */
+  line?: string;
+  /** Clé du record : l'identifiant du jeu, ou « focus:M7 » pour un jeu par ligne. */
+  recordKey: string;
   questions: Question[];
   /** Un résultat par question répondue, dans l'ordre. */
   results: QuestionResult[];
@@ -69,8 +81,10 @@ export function typeQuotas(config: GameConfig): Map<QuestionTypeId, number> {
 
 /**
  * Prépare les questions d'une partie, toutes différentes. Les types sont mélangés ; si un
- * type n'a plus rien de sûr à proposer, on essaie les autres types du jeu. La partie peut
- * donc compter moins de questions si le réseau est trop petit.
+ * type n'a plus rien de sûr à proposer (ou n'existe pas dans ce mode, comme l'intrus en
+ * Saisie), on essaie ses autres types (`or`), puis les autres types du jeu, de la plus grosse
+ * part à la plus petite. La partie peut donc compter moins de questions si le réseau est
+ * trop petit.
  */
 export function createSession(params: {
   config: GameConfig;
@@ -82,8 +96,18 @@ export function createSession(params: {
 }): Session {
   const { config, net, mode, rng, mastery, line } = params;
   if (!config.modes.includes(mode)) throw new Error(`${config.id} : mode ${mode} non permis`);
+  if (config.perLine && (line === undefined || !net.line(line))) {
+    throw new Error(`${config.id} : il faut une ligne du réseau`);
+  }
+  // Chaque question prévue : les types à essayer, dans l'ordre (le type tiré d'abord).
   const plan = rng.shuffle(
-    [...typeQuotas(config)].flatMap(([type, n]) => Array<QuestionTypeId>(n).fill(type)),
+    [...typeQuotas(config)].flatMap(([type, n]) => {
+      const alternatives = [type, ...(config.mix.find((m) => m.type === type)?.or ?? [])];
+      return Array.from({ length: n }, () => {
+        const drawn = rng.pick(alternatives);
+        return [drawn, ...alternatives.filter((t) => t !== drawn)];
+      });
+    }),
   );
   const byShare = [...config.mix].sort((a, b) => b.share - a.share).map((m) => m.type);
 
@@ -91,7 +115,7 @@ export function createSession(params: {
   const weights = weightsFrom(mastery);
   const questions: Question[] = [];
   for (const wanted of plan) {
-    for (const type of [wanted, ...byShare.filter((t) => t !== wanted)]) {
+    for (const type of [...wanted, ...byShare.filter((t) => !wanted.includes(t))]) {
       const q = generators[type]({ net, rng, mode, line, weights, exclude });
       if (q !== null && !exclude.has(q.key)) {
         exclude.add(q.key);
@@ -100,7 +124,8 @@ export function createSession(params: {
       }
     }
   }
-  return { gameId: config.id, mode, questions, results: [] };
+  const recordKey = config.perLine ? `${config.perLine.recordPrefix}:${line}` : config.id;
+  return { gameId: config.id, mode, line, recordKey, questions, results: [] };
 }
 
 /** La question en cours, ou `undefined` si la partie est finie. */
@@ -144,10 +169,10 @@ export function recordFinishedGame(
   });
 
   const score = sessionScore(session);
-  const best = progress.records[session.gameId];
+  const best = progress.records[session.recordKey];
   const newRecord = best === undefined ? score > 0 : score > best.score;
   const records = newRecord
-    ? { ...progress.records, [session.gameId]: { score, day: today } }
+    ? { ...progress.records, [session.recordKey]: { score, day: today } }
     : progress.records;
 
   return {

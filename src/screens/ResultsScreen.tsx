@@ -17,6 +17,8 @@ interface ResultsScreenProps {
   /** Série de jours, partie comprise. */
   streak: number;
   net: ScopedNetwork;
+  /** Phrase de plus sous la série : « Tu maîtrises 12 des 38 stations de la 7. » */
+  note?: string;
   onReplay: () => void;
   onHome: () => void;
 }
@@ -69,6 +71,7 @@ export function ResultsScreen({
   newRecord,
   streak,
   net,
+  note,
   onReplay,
   onHome,
 }: ResultsScreenProps) {
@@ -115,6 +118,7 @@ export function ResultsScreen({
         </h1>
         {newRecord && <p className="results__record">Nouveau record</p>}
         <p className="results__streak">{streakLabel(streak)}</p>
+        {note && <p className="results__note-line">{note}</p>}
       </header>
 
       <section className="results__review" aria-labelledby="results-review">

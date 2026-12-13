@@ -12,7 +12,8 @@ export type Mastery = Record<string, number>;
 
 /** Clé d'un sujet dans la progression enregistrée. */
 export function subjectKey(subject: Subject): string {
-  return subject.kind === 'station' ? `station:${subject.id}` : `terminus:${subject.lineId}`;
+  if (subject.kind === 'station') return `station:${subject.id}`;
+  return `${subject.kind}:${subject.lineId}`;
 }
 
 /** Niveau d'un sujet, 0 s'il n'a jamais été vu (ou si la valeur enregistrée est invalide). */
@@ -28,7 +29,7 @@ export function weightsFrom(mastery: Mastery): (subject: Subject) => number {
 
 /**
  * Nouvelle maîtrise après une réponse : juste +1 (+2 en Saisie), au plus 3 ; faux −1, au
- * moins 0 ; presque, rien ne change.
+ * moins 0 ; presque, rien ne change. Une question sur la ligne entière (Q8) ne change rien.
  */
 export function applyOutcome(
   mastery: Mastery,
@@ -36,6 +37,7 @@ export function applyOutcome(
   outcome: Outcome,
   mode: AnswerMode,
 ): Mastery {
+  if (subject.kind === 'line') return mastery;
   const level = levelOf(mastery, subject);
   const delta = outcome === 'juste' ? (mode === 'saisie' ? 2 : 1) : outcome === 'faux' ? -1 : 0;
   const next = Math.min(MAX_LEVEL, Math.max(0, level + delta));

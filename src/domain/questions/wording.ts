@@ -37,6 +37,13 @@ export function shortLine(line: Line): string {
   return `la ${line.label}`;
 }
 
+/** Nom de la ligne en début de phrase, sans article : « Ligne 7 », « RER A », « Tram T3a ». */
+export function lineName(line: Line): string {
+  if (line.mode === 'rer') return `RER ${line.label}`;
+  if (line.mode === 'tram') return `Tram ${line.label}`;
+  return `Ligne ${line.label}`;
+}
+
 /** Groupe les lignes par mode, dans l'ordre donné. */
 function byMode(lines: readonly Line[]): Line[][] {
   const groups = new Map<string, Line[]>();

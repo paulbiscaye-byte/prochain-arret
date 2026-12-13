@@ -15,7 +15,7 @@ import {
   migratePersisted,
 } from './persisted';
 import { resetProgress, saveFinishedGame } from './progress';
-import { setGameMode, setScope, setTheme, setVibrations } from './settings';
+import { setGameLine, setGameMode, setScope, setTheme, setVibrations } from './settings';
 import { createAppStore } from './store';
 
 /** Un `localStorage` en mémoire, partagé entre deux « chargements » de l'appli. */
@@ -49,7 +49,11 @@ describe('état enregistré', () => {
       scope: 'base',
       theme: 'jour',
       vibrations: true,
-      games: { terminus: { mode: 'choix' }, correspondances: { mode: 'choix' } },
+      games: {
+        terminus: { mode: 'choix' },
+        correspondances: { mode: 'choix' },
+        'focus-ligne': { mode: 'choix' },
+      },
     });
     expect(store.getState().progress.played).toBe(0);
   });
@@ -61,6 +65,8 @@ describe('état enregistré', () => {
     setTheme('nuit', first);
     setVibrations(false, first);
     setGameMode('correspondances', 'saisie', first);
+    // « Ma ligne » de Focus ligne est mémorisée (roadmap T4.1).
+    setGameLine('focus-ligne', 'M7', first);
     expect([...storage.data.keys()]).toEqual([STORAGE_KEY]);
     expect(JSON.parse(storage.data.get(STORAGE_KEY)!).version).toBe(PERSIST_VERSION);
 
@@ -69,7 +75,11 @@ describe('état enregistré', () => {
       scope: 'etendu',
       theme: 'nuit',
       vibrations: false,
-      games: { terminus: { mode: 'choix' }, correspondances: { mode: 'saisie' } },
+      games: {
+        terminus: { mode: 'choix' },
+        correspondances: { mode: 'saisie' },
+        'focus-ligne': { mode: 'choix', line: 'M7' },
+      },
     });
   });
 

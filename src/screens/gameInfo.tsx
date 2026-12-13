@@ -6,6 +6,7 @@ import { NBSP } from '../domain/questions/wording';
 import type { ScopedNetwork } from '../domain/scope';
 import type { GameId } from '../games';
 import { CorrespondancesIcon, TerminusIcon } from '../ui/GameIcons';
+import { LinePill } from '../ui/LinePill';
 
 export interface GameInfo {
   id: GameId;
@@ -15,7 +16,8 @@ export interface GameInfo {
   /** La phrase d'explication de la feuille de lancement. */
   explanation: string;
   level: string;
-  icon: (net: ScopedNetwork) => ReactNode;
+  /** `line` : la ligne choisie pour ce jeu, s'il en a une (Focus ligne). */
+  icon: (net: ScopedNetwork, line?: string) => ReactNode;
 }
 
 /** La ligne qui a le plus de terminus (la plus parlante pour le dessin). */
@@ -47,6 +49,26 @@ export const gameList: GameInfo[] = [
     explanation: `Trouve les lignes qui s’arrêtent à une station, et la station qui relie deux lignes. 10${NBSP}questions.`,
     level: 'Moyen',
     icon: (net) => <CorrespondancesIcon colors={hubColors(net)} />,
+  },
+  {
+    id: 'focus-ligne',
+    name: 'Focus ligne',
+    description: '10 questions sur ta ligne',
+    explanation: `Terminus, ordre des stations, intrus et correspondances, sur la ligne de ton choix. 10${NBSP}questions.`,
+    level: 'Moyen',
+    // La pastille de « Ma ligne », sinon celle de la ligne la plus ramifiée.
+    icon: (net, line) => {
+      const shown = (line ? net.line(line) : undefined) ?? mostForked(net);
+      return shown ? (
+        <LinePill
+          label={shown.label}
+          color={shown.color}
+          textColor={shown.textColor}
+          size={30}
+          mode={shown.mode}
+        />
+      ) : null;
+    },
   },
 ];
 

@@ -1,9 +1,14 @@
 // Les jeux du moteur de questions, par identifiant (docs/architecture.md, src/games/).
 import type { GameConfig } from '../domain/session';
 import { correspondances } from './correspondances';
+import { focusLigne } from './focusLigne';
 import { terminus } from './terminus';
 
-export const games = { terminus, correspondances } satisfies Record<string, GameConfig>;
+export const games = {
+  terminus,
+  correspondances,
+  'focus-ligne': focusLigne,
+} satisfies Record<string, GameConfig>;
 
 export type GameId = keyof typeof games;
 

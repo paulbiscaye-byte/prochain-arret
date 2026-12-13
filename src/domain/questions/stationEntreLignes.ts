@@ -11,6 +11,8 @@ import { NBSP, joinFr, shortLine, theLine } from './wording';
 const OPTIONS = 4;
 
 interface Candidate {
+  key: string;
+  /** Dans l'ordre de l'énoncé. */
   a: Line;
   b: Line;
   /** Toutes les stations qui relient A et B. */
@@ -78,7 +80,7 @@ function build(ctx: GenContext, c: Candidate): Question | null {
   };
 
   return {
-    key: keyOf(a, b),
+    key: c.key,
     type: 'station-entre-lignes',
     subject: { kind: 'station', id: c.station },
     prompt: { text: `Quelle station relie ${theLine(a)} et ${theLine(b)}${NBSP}?` },
@@ -95,8 +97,14 @@ export const stationEntreLignes: Generator = (ctx) => {
     for (const b of net.lines.slice(i + 1)) {
       if (ctx.line !== undefined && a.id !== ctx.line && b.id !== ctx.line) continue;
       if (ctx.exclude.has(keyOf(a, b))) continue;
-      const common = commonStations(net, a, b);
-      for (const station of common) candidates.push({ a, b, common, station });
+      // Focus ligne : la ligne choisie est toujours la première nommée (A). La clé, elle,
+      // garde l'ordre du réseau.
+      const key = keyOf(a, b);
+      const [first, second] = b.id === ctx.line ? [b, a] : [a, b];
+      const common = commonStations(net, first, second);
+      for (const station of common) {
+        candidates.push({ key, a: first, b: second, common, station });
+      }
     }
   });
   return firstBuilt(

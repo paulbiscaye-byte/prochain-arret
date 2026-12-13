@@ -20,9 +20,10 @@ import './Home.css';
 /** Accueil (docs/jeux.md, Écrans et navigation ; maquette 1). */
 export function Home() {
   const state = useNetwork();
-  const { scope } = useSettings();
+  const { scope, games } = useSettings();
   const progress = useProgress();
-  const [sheet, setSheet] = useState<{ game: GameId; open: boolean } | null>(null);
+  // `opened` compte les ouvertures : la feuille repart de zéro à chaque fois.
+  const [sheet, setSheet] = useState<{ game: GameId; open: boolean; opened: number } | null>(null);
 
   const network = state.status === 'ready' ? state.network.network : null;
   const net = useMemo(() => (network ? scopeNetwork(network, scope) : null), [network, scope]);
@@ -37,11 +38,14 @@ export function Home() {
         scope={scope}
         extendedAvailable={network ? hasExtendedLines(network) : false}
         onScope={setScope}
-        onOpenGame={(game) => setSheet({ game, open: true })}
+        onOpenGame={(game) => setSheet({ game, open: true, opened: (sheet?.opened ?? 0) + 1 })}
+        gameLine={(game) => games[game].line}
       />
       {sheet && (
         <LaunchSheet
+          key={sheet.opened}
           gameId={sheet.game}
+          net={net}
           open={sheet.open}
           onClose={() => setSheet({ ...sheet, open: false })}
         />
@@ -61,6 +65,8 @@ interface HomeViewProps {
   extendedAvailable: boolean;
   onScope: (scope: Scope) => void;
   onOpenGame: (game: GameId) => void;
+  /** Ligne choisie pour un jeu (Focus ligne), pour son dessin. */
+  gameLine?: (game: GameId) => string | undefined;
 }
 
 export function HomeView({
@@ -72,6 +78,7 @@ export function HomeView({
   extendedAvailable,
   onScope,
   onOpenGame,
+  gameLine,
 }: HomeViewProps) {
   return (
     <main className="home">
@@ -112,7 +119,7 @@ export function HomeView({
           {gameList.map((game) => (
             <GameCard
               key={game.id}
-              icon={game.icon(net)}
+              icon={game.icon(net, gameLine?.(game.id))}
               name={game.name}
               description={game.description}
               level={game.level}
