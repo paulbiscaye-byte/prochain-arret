@@ -57,9 +57,11 @@
 │  │  │  ├─ terminusDeLigne.ts, ligneDuTerminus.ts, lignesDeStation.ts, …
 │  │  ├─ session.ts           déroulé d'une partie : file de questions, réponses, score
 │  │  ├─ scoring.ts           juste, presque, faux ; points
-│  │  └─ mastery.ts           niveaux de maîtrise, poids de tirage, pourcentage
+│  │  ├─ mastery.ts           niveaux de maîtrise, poids de tirage, pourcentage
+│  │  └─ testing/realNetwork.ts  le vrai network.json, pour les tests seulement
 │  ├─ games/                  une configuration par jeu (types, proportions, chrono, modes permis)
 │  ├─ state/
+│  │  ├─ network.ts           téléchargement unique du réseau (`fetch`) et hook useNetwork
 │  │  ├─ settings.ts          réseau, thème, vibrations, réglages par jeu
 │  │  └─ progress.ts          maîtrise, records, série
 │  ├─ ui/                     composants (LinePill, StationPlate, OptionButton, PillGrid,
@@ -123,8 +125,11 @@ match(input: string, candidates: Station[]):
 
 - On compare la saisie normalisée aux noms et alias normalisés des candidats.
 - **Ordre** : correspondance exacte, puis alias, puis distance d'édition (seuils dans [jeux.md](jeux.md#5-la-ligne-phase-4)), avec un **seul** candidat à la distance minimale.
+- **Mots d'un nom qui ne sont pas un alias** (« villejuif », « pantin », « alma ») : résultat `ambigu`, avec tous les candidats dont le nom contient ces mots, même s'il n'y en a qu'un. Ce cas passe avant les fautes de frappe.
+- **Égalité** : plusieurs candidats au même niveau (même nom, même alias, même distance) donnent `ambigu`. On ne choisit jamais au hasard.
+- Le téléchargement de `network.json` est fourni par l'appelant (`loadNetwork(download)`) : `src/domain/` n'utilise pas `fetch`.
 - La logique du jeu décide ensuite quoi faire du résultat. Pour Terminus en Saisie, par exemple, on reconnaît la station parmi tout le périmètre, puis on vérifie si c'est un terminus.
-- Les tests contiennent une liste d'entrées réelles : « chatelet », « chatelet les halles », « st lazare », « montparnasse », « tolbiak », « louis aragon », « villejuif » (→ ambigu), « gare du nrd », « pere lachaise », « Porte de la villette ».
+- Les tests contiennent une liste d'entrées réelles : « chatelet », « chatelet les halles », « st lazare », « montparnasse », « tolbiak », « louis aragon », « villejuif » (→ ambigu), « gare du nrd », « pere lachaise », « Porte de la villette ». « chatelet les halles » ne donne rien en périmètre Métro : c'est le nom de la gare du RER.
 
 ## État persistant
 

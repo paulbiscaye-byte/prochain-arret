@@ -1,10 +1,28 @@
+import { useMemo } from 'react';
+import type { Line } from '../domain/network';
+import { scopeNetwork } from '../domain/scope';
+import { useNetwork } from '../state/network';
 import { LinePill } from '../ui/LinePill';
 import { ThemeToggle } from '../ui/ThemeToggle';
-import { provisionalLines } from './provisionalLines';
 import './Home.css';
 
 /** Écran d'accueil provisoire : le vrai accueil arrive en T3.2. */
 export function Home() {
+  const state = useNetwork();
+  // Le réglage du réseau arrive en T3.2 : en attendant, l'accueil montre le métro.
+  const lines = useMemo(
+    () => (state.status === 'ready' ? scopeNetwork(state.network.network, 'base').lines : []),
+    [state],
+  );
+  return <HomeView lines={lines} failed={state.status === 'error'} />;
+}
+
+interface HomeViewProps {
+  lines: Line[];
+  failed?: boolean;
+}
+
+export function HomeView({ lines, failed = false }: HomeViewProps) {
   return (
     <main className="home">
       <header className="home-bar">
@@ -19,15 +37,26 @@ export function Home() {
         <ThemeToggle />
       </header>
 
-      <ul className="home-lines" aria-label="Les 16 lignes de métro">
-        {provisionalLines.map((line) => (
-          <li key={line.label}>
-            <LinePill {...line} size={54} />
-          </li>
-        ))}
-      </ul>
+      {failed ? (
+        <p className="home-note" role="alert">
+          Impossible de charger le réseau. Vérifie ta connexion, puis recharge la page.
+        </p>
+      ) : (
+        <ul className="home-lines" aria-label="Les lignes de métro" aria-busy={lines.length === 0}>
+          {lines.map((line) => (
+            <li key={line.id}>
+              <LinePill
+                label={line.label}
+                color={line.color}
+                textColor={line.textColor}
+                size={54}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <p className="home-note">Les jeux arrivent bientôt.</p>
+      {!failed && <p className="home-note">Les jeux arrivent bientôt.</p>}
     </main>
   );
 }
