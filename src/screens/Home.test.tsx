@@ -66,7 +66,7 @@ describe('Accueil', () => {
   it('seulement les jeux construits, rangés du plus facile au plus dur', () => {
     const html = render();
     const names = [...html.matchAll(/class="game-card__name">([^<]+)/g)].map((m) => m[1]);
-    expect(names).toEqual(['Terminus', 'Correspondances', 'Focus ligne']);
+    expect(names).toEqual(['Terminus', 'Correspondances', 'Focus ligne', 'Quiz express']);
     expect(html).toContain('Débutant');
     expect(html).toContain('Moyen');
   });

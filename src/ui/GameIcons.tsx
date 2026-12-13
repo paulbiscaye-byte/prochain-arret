@@ -23,3 +23,14 @@ export function CorrespondancesIcon({ colors }: { colors: [string, string, strin
     </svg>
   );
 }
+
+/** Quiz express : un chronomètre, l'aiguille aux couleurs d'une ligne. */
+export function ExpressIcon({ color }: { color: string }) {
+  return (
+    <svg width="30" height="30" viewBox="0 0 30 30" className="game-icon">
+      <circle className="game-icon__ink" cx="15" cy="17" r="9.5" fill="none" />
+      <path className="game-icon__ink" d="M15 17V11.5M12 4.5h6" strokeLinecap="round" />
+      <path d="M15 17l4 3" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}

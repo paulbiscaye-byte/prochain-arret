@@ -3,3 +3,8 @@
   stroke: var(--ink);
   stroke-width: 2.5;
 }
+
+.game-icon__ink {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Navigate, useBlocker, useNavigate, useParams } from 'react-router';
 import type { AnswerMode, Question, Verdict } from '../domain/questions/types';
@@ -11,6 +11,8 @@ import {
   createSession,
   isFinished,
   sessionScore,
+  stopSession,
+  timeLeftMs,
   type GameConfig,
   type Session,
 } from '../domain/session';
@@ -47,6 +49,9 @@ import {
 } from './quizStates';
 import { ResultsScreen } from './ResultsScreen';
 import './QuizScreen.css';
+
+/** Quiz express : durée d'affichage des états des propositions avant la question suivante. */
+const EXPRESS_PAUSE_MS = 700;
 
 type Phase =
   | { kind: 'playing'; round: number }
@@ -108,6 +113,7 @@ export function QuizScreen() {
         newRecord={phase.newRecord}
         streak={displayedStreak(progress.streak, parisDay(new Date()))}
         net={net}
+        timeLimit={config.timeLimit}
         note={
           lineObj
             ? `Tu maîtrises ${mastered} des ${lineStations.length}${NBSP}stations de ${shortLine(lineObj)}.`
@@ -127,7 +133,8 @@ export function QuizScreen() {
       mode={settings.games[info.id].mode}
       line={line}
       onFinish={(session) => {
-        const newRecord = saveFinishedGame(session);
+        // Quiz express sans aucune réponse : rien à enregistrer.
+        const newRecord = session.questions.length > 0 ? saveFinishedGame(session) : false;
         setPhase({ kind: 'results', round: phase.round, session, newRecord });
       }}
       onQuit={goHome}
@@ -174,6 +181,7 @@ function QuizGame(props: QuizGameProps) {
   const result = session.results[index];
   const total = session.questions.length;
   const finished = isFinished(session);
+  const limit = config.timeLimit;
 
   // Quitter en cours de partie (✕ ou bouton retour du téléphone) demande confirmation. Pas
   // de partie (aucune question) ou partie toute jouée : rien à confirmer.
@@ -183,6 +191,40 @@ function QuizGame(props: QuizGameProps) {
   useEffect(() => {
     field.current?.focus();
   }, []);
+
+  // Quiz express : le chrono se recalcule sur l'heure réelle, plusieurs fois par seconde et
+  // au retour au premier plan (domain/session.ts, timeLeftMs).
+  const [startedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(startedAt);
+  useEffect(() => {
+    if (limit === undefined) return;
+    const tick = () => setNow(Date.now());
+    const timer = window.setInterval(tick, 100);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [limit]);
+  const msLeft = limit === undefined ? undefined : timeLeftMs(startedAt, now, limit);
+
+  const timeUp = useEffectEvent(() => {
+    if (finishing.current) return;
+    finishing.current = true;
+    if (blocker.state === 'blocked') blocker.reset?.();
+    onFinish(stopSession(session));
+  });
+  useEffect(() => {
+    if (msLeft === 0) timeUp();
+  }, [msLeft]);
+
+  // Quiz express : pas de panneau d'explication, la question suivante arrive seule.
+  const autoNext = useEffectEvent(() => goNext());
+  useEffect(() => {
+    if (limit === undefined || !result) return;
+    const timer = window.setTimeout(autoNext, EXPRESS_PAUSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [limit, result]);
 
   if (!question) {
     return (
@@ -194,12 +236,18 @@ function QuizGame(props: QuizGameProps) {
   }
 
   const answer = (ids: string[]) => {
+    if (finishing.current || result) return;
     const next = answerCurrent(session, { ids });
     setSession(next);
-    vibrateFor(next.results[index].verdict.outcome, settings.vibrations);
+    const { verdict } = next.results[index];
+    vibrateFor(verdict.outcome, settings.vibrations);
+    // Quiz express : pas de panneau, donc on annonce seulement le résultat.
+    if (limit !== undefined) {
+      announce(feedbackTitle(verdict.outcome, verdict.found.length, answersToFind(question)));
+    }
   };
 
-  const goNext = () => {
+  function goNext() {
     if (finishing.current) return;
     if (index + 1 >= total) {
       finishing.current = true;
@@ -217,7 +265,7 @@ function QuizGame(props: QuizGameProps) {
     });
     field.current?.focus();
     body.current?.scrollTo({ top: 0 });
-  };
+  }
 
   const onTyped = (value: string) => {
     const outcome = submitTyped(question, net, typedIds, value);
@@ -254,6 +302,10 @@ function QuizGame(props: QuizGameProps) {
           points={sessionScore(session)}
           // Partie toute jouée : ✕ mène au résultat, pour ne pas perdre la partie.
           onQuit={finished ? goNext : onQuit}
+          timeLeft={
+            limit === undefined || msLeft === undefined ? undefined : msLeft / (limit * 1000)
+          }
+          secondsLeft={msLeft === undefined ? undefined : Math.ceil(msLeft / 1000)}
         />
         <div className="quiz__body" ref={body}>
           <QuestionView
@@ -281,7 +333,7 @@ function QuizGame(props: QuizGameProps) {
           )}
         </div>
         <div className="quiz__foot">
-          {result && (
+          {result && limit === undefined && (
             <FeedbackPanel
               outcome={result.verdict.outcome}
               title={feedbackTitle(

@@ -7,7 +7,7 @@ import type { GameConfig } from '../domain/session';
 import { games, type GameId } from '../games';
 import { useProgress } from '../state/progress';
 import { setGameLine, setGameMode, useSettings } from '../state/settings';
-import { scoreLabel } from '../ui/labels';
+import { gameScoreLabel } from '../ui/labels';
 import { PillGrid } from '../ui/PillGrid';
 import { PrimaryButton } from '../ui/PrimaryButton';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -60,7 +60,7 @@ export function LaunchSheet({ gameId, net, open, onClose }: LaunchSheetProps) {
       {(!perLine || line) && (
         <p className="launch-sheet__record">
           {record
-            ? `Record${NBSP}: ${scoreLabel(record.score, config.questionCount)}`
+            ? `Record${NBSP}: ${gameScoreLabel(record.score, config)}`
             : 'Pas encore de record.'}
         </p>
       )}

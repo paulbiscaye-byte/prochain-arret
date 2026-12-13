@@ -19,12 +19,14 @@ export function shareText(params: {
   streak: number;
   outcomes: readonly Outcome[];
   url: string;
+  /** Remplace « 8,5/10 » : « 12 bonnes réponses en 60 s » (Quiz express). */
+  scoreText?: string;
 }): string {
-  const { gameName, score, total, streak, outcomes, url } = params;
+  const { gameName, score, total, streak, outcomes, url, scoreText } = params;
   const days = `${streak} ${streak >= 2 ? 'jours' : 'jour'}`;
   return [
     `Prochain arrêt · ${gameName}`,
-    `${formatPoints(score)}/${total} · série de ${days}`,
+    `${scoreText ?? `${formatPoints(score)}/${total}`} · série de ${days}`,
     outcomes.map((o) => SQUARES[o]).join(''),
     url,
   ].join('\n');

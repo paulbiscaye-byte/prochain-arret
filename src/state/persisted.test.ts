@@ -53,6 +53,7 @@ describe('état enregistré', () => {
         terminus: { mode: 'choix' },
         correspondances: { mode: 'choix' },
         'focus-ligne': { mode: 'choix' },
+        'quiz-express': { mode: 'choix' },
       },
     });
     expect(store.getState().progress.played).toBe(0);
@@ -79,6 +80,7 @@ describe('état enregistré', () => {
         terminus: { mode: 'choix' },
         correspondances: { mode: 'saisie' },
         'focus-ligne': { mode: 'choix', line: 'M7' },
+        'quiz-express': { mode: 'choix' },
       },
     });
   });

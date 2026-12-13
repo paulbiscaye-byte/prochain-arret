@@ -25,6 +25,13 @@ export interface GameConfig {
    * est gardé par ligne, sous la clé « focus:M7 ».
    */
   perLine?: { recordPrefix: string };
+  /**
+   * Quiz express : durée de la partie, en secondes. `questionCount` est alors une réserve de
+   * questions, pas un nombre à atteindre : la partie s'arrête quand le temps est écoulé.
+   */
+  timeLimit?: number;
+  /** `count` : une bonne réponse vaut 1, « presque » ne vaut rien (Quiz express). */
+  scoring?: 'points' | 'count';
 }
 
 /** Meilleur résultat d'un jeu. */
@@ -55,6 +62,8 @@ export interface Session {
   line?: string;
   /** Clé du record : l'identifiant du jeu, ou « focus:M7 » pour un jeu par ligne. */
   recordKey: string;
+  /** `count` : nombre de bonnes réponses, sans demi-point (Quiz express). */
+  scoring?: 'points' | 'count';
   questions: Question[];
   /** Un résultat par question répondue, dans l'ordre. */
   results: QuestionResult[];
@@ -125,7 +134,15 @@ export function createSession(params: {
     }
   }
   const recordKey = config.perLine ? `${config.perLine.recordPrefix}:${line}` : config.id;
-  return { gameId: config.id, mode, line, recordKey, questions, results: [] };
+  return {
+    gameId: config.id,
+    mode,
+    line,
+    recordKey,
+    scoring: config.scoring,
+    questions,
+    results: [],
+  };
 }
 
 /** La question en cours, ou `undefined` si la partie est finie. */
@@ -142,11 +159,30 @@ export function answerCurrent(session: Session, answer: Answer): Session {
   const question = currentQuestion(session);
   if (!question) throw new Error('La partie est déjà finie.');
   const verdict = judge(question, answer);
-  const result = { answer, verdict, points: POINTS[verdict.outcome] };
+  const points =
+    session.scoring === 'count' ? (verdict.outcome === 'juste' ? 1 : 0) : POINTS[verdict.outcome];
+  const result = { answer, verdict, points };
   return { ...session, results: [...session.results, result] };
 }
 
-/** Score sur 10, avec les demi-points. */
+/**
+ * Arrête une partie chronométrée : la question en cours, pas encore répondue, est retirée. La
+ * partie est alors terminée avec les questions répondues.
+ */
+export function stopSession(session: Session): Session {
+  return { ...session, questions: session.questions.slice(0, session.results.length) };
+}
+
+/**
+ * Temps qui reste, en millisecondes. Il se calcule sur l'heure réelle depuis le début de la
+ * partie, et non en comptant des tops d'horloge : le chrono reste juste même si l'appli
+ * passe en arrière-plan (le temps continue de s'écouler) ou si le téléphone ralentit.
+ */
+export function timeLeftMs(startedAt: number, now: number, limitSeconds: number): number {
+  return Math.max(0, Math.min(limitSeconds * 1000, limitSeconds * 1000 - (now - startedAt)));
+}
+
+/** Score : sur 10 avec les demi-points, ou nombre de bonnes réponses (Quiz express). */
 export function sessionScore(session: Session): number {
   return session.results.reduce((sum, r) => sum + r.points, 0);
 }

@@ -11,8 +11,13 @@ interface QuizBarProps {
   total: number;
   points: number;
   onQuit: () => void;
-  /** Quiz express : part du temps qui reste, de 1 à 0. */
+  /**
+   * Quiz express : part du temps qui reste, de 1 à 0. La barre de temps remplace alors les
+   * segments, et le nombre de questions n'est pas annoncé.
+   */
   timeLeft?: number;
+  /** Quiz express : secondes qui restent, affichées à côté des points. */
+  secondsLeft?: number;
 }
 
 /** « Question 4 sur 10 : 2 justes, 1 presque, 1 raté. » */
@@ -30,8 +35,9 @@ function summary(current: number, total: number, results: Outcome[]): string {
 }
 
 /** Barre du haut d'une partie : quitter, avancement, points. */
-export function QuizBar({ results, total, points, onQuit, timeLeft }: QuizBarProps) {
+export function QuizBar({ results, total, points, onQuit, timeLeft, secondsLeft }: QuizBarProps) {
   const current = Math.min(results.length + 1, total);
+  const timed = timeLeft !== undefined;
   return (
     <div className="quiz-bar">
       <button
@@ -45,15 +51,19 @@ export function QuizBar({ results, total, points, onQuit, timeLeft }: QuizBarPro
         </svg>
       </button>
       <div className="quiz-bar__middle">
-        <p className="visually-hidden">{summary(current, total, results)}</p>
-        <ol className="quiz-bar__steps" aria-hidden="true">
-          {Array.from({ length: total }, (_, i) => {
-            const state =
-              i < results.length ? results[i] : i === results.length ? 'current' : 'todo';
-            return <li key={i} className={`quiz-bar__step quiz-bar__step--${state}`} />;
-          })}
-        </ol>
-        {timeLeft !== undefined && (
+        {!timed && (
+          <>
+            <p className="visually-hidden">{summary(current, total, results)}</p>
+            <ol className="quiz-bar__steps" aria-hidden="true">
+              {Array.from({ length: total }, (_, i) => {
+                const state =
+                  i < results.length ? results[i] : i === results.length ? 'current' : 'todo';
+                return <li key={i} className={`quiz-bar__step quiz-bar__step--${state}`} />;
+              })}
+            </ol>
+          </>
+        )}
+        {timed && (
           <div
             className="quiz-bar__time"
             style={{ '--time-left': Math.max(0, Math.min(1, timeLeft)) } as CSSProperties}
@@ -61,6 +71,12 @@ export function QuizBar({ results, total, points, onQuit, timeLeft }: QuizBarPro
           />
         )}
       </div>
+      {secondsLeft !== undefined && (
+        <span className="quiz-bar__seconds">
+          {secondsLeft}
+          {NBSP}s<span className="visually-hidden"> restantes</span>
+        </span>
+      )}
       <span className="quiz-bar__points">{pointsLabel(points)}</span>
     </div>
   );

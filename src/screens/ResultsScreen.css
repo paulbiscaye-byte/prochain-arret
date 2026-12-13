@@ -34,6 +34,13 @@
   letter-spacing: -0.02em;
 }
 
+.results__score-unit {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.25rem;
+  letter-spacing: 0;
+}
+
 .results__record {
   padding: 4px 12px;
   border-radius: 999px;
@@ -135,4 +142,19 @@
 /* Focus donné par l'écran à l'arrivée, pour les lecteurs d'écran : pas d'anneau. */
 .results__score:focus {
   outline: none;
+}
+
+/* Quiz express : le résultat de chaque question, écrit (la couleur ne suffit pas). */
+.results__verdict {
+  margin: 0;
+  font: 700 0.875rem/1.2 var(--font-sign);
+}
+
+.results__verdict--juste {
+  color: var(--ok);
+}
+
+.results__verdict--presque,
+.results__verdict--faux {
+  color: var(--ko);
 }

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { NBSP } from '../domain/questions/wording';
 import type { ScopedNetwork } from '../domain/scope';
 import type { GameId } from '../games';
-import { CorrespondancesIcon, TerminusIcon } from '../ui/GameIcons';
+import { CorrespondancesIcon, ExpressIcon, TerminusIcon } from '../ui/GameIcons';
 import { LinePill } from '../ui/LinePill';
 
 export interface GameInfo {
@@ -69,6 +69,14 @@ export const gameList: GameInfo[] = [
         />
       ) : null;
     },
+  },
+  {
+    id: 'quiz-express',
+    name: 'Quiz express',
+    description: 'Un peu de tout, en une minute',
+    explanation: `Un peu de tout, sur toutes les lignes. Réponds au plus de questions possible en 60${NBSP}secondes.`,
+    level: 'Mixte',
+    icon: (net) => <ExpressIcon color={hubColors(net)[1]} />,
   },
 ];
 

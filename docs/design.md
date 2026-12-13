@@ -112,7 +112,7 @@ Rien en dessous de 13 px, sauf le « bis » des pastilles, qui fait partie du sy
 | **AttemptNotice** | Bandeau `--ko` à 10 % : raison de l'erreur, nombre d'erreurs, lien « Passer ». |
 | **LineDiagram** (plan de ligne) | Voir ci-dessous. |
 | **ProgressMap** | Une rangée par ligne de 38 colonnes de points (le maximum actuel) et 3 px entre rangées. Point coloré si la station est maîtrisée, `--edge` sinon. |
-| **QuizBar** | ✕ pour quitter, 10 segments (vert juste, rouge faux, moitié vert moitié rouge presque, encre pour la question en cours, `--edge` à venir), points. Pour Quiz express, une barre de temps qui se vide. |
+| **QuizBar** | ✕ pour quitter, 10 segments (vert juste, rouge faux, moitié vert moitié rouge presque, encre pour la question en cours, `--edge` à venir), points. Pour Quiz express, une barre de temps de 6 px qui se vide à la place des segments, et les secondes restantes (« 42 s », `--muted`) avant les points. |
 | **FeedbackPanel** | Fond `--surface` collé en bas, titre (« Juste ! », « Presque : 4 sur 5 », « Raté »), phrase d'explication, bouton « Question suivante ». |
 | **GameCard** | Tuile d'icône de 44 px (petit dessin aux couleurs des lignes), nom, une ligne de description, étiquette de niveau. |
 | **SegmentedControl** | Réseau (« Métro » / « + RER et tram »), Réponses (« Choix » / « Saisie »), Thème. |

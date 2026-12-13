@@ -34,6 +34,19 @@ export function percentLabel(share: number): string {
   return `${Math.floor(share * 100 + 1e-9)}${NBSP}%`;
 }
 
+/** Quiz express : « 12 bonnes réponses », « 1 bonne réponse », « 0 bonne réponse ». */
+export function countLabel(n: number): string {
+  return `${n}${NBSP}${n >= 2 ? 'bonnes réponses' : 'bonne réponse'}`;
+}
+
+/** Score d'un jeu selon sa façon de compter : « 7,5 / 10 » ou « 12 bonnes réponses ». */
+export function gameScoreLabel(
+  score: number,
+  game: { questionCount: number; scoring?: 'points' | 'count' },
+): string {
+  return game.scoring === 'count' ? countLabel(score) : scoreLabel(score, game.questionCount);
+}
+
 /** Score d'une partie : « 7,5 / 10 ». */
 export function scoreLabel(score: number, total: number): string {
   return `${formatPoints(score)}${NBSP}/${NBSP}${total}`;

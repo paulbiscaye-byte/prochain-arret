@@ -2,12 +2,14 @@
 import type { GameConfig } from '../domain/session';
 import { correspondances } from './correspondances';
 import { focusLigne } from './focusLigne';
+import { quizExpress } from './quizExpress';
 import { terminus } from './terminus';
 
 export const games = {
   terminus,
   correspondances,
   'focus-ligne': focusLigne,
+  'quiz-express': quizExpress,
 } satisfies Record<string, GameConfig>;
 
 export type GameId = keyof typeof games;

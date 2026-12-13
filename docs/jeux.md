@@ -253,11 +253,14 @@ Chaque type est un générateur qui reçoit le réseau (filtré sur le périmèt
 
 ### 4. Quiz express (phase 4)
 
-- **Contenu** : un mélange de Q1 à Q4 (puis Q5 à Q7 quand ils existent). Toutes les lignes du périmètre.
-- **Chrono** : 60 secondes, avec une barre de temps en haut à la place des 10 segments.
-- **Rythme** : après une réponse, les états des options s'affichent pendant 700 ms, puis la question suivante arrive automatiquement. Pas de panneau d'explication pendant la partie.
-- **Score** : nombre de bonnes réponses, sans demi-point ni pénalité.
-- **Fin** : le récapitulatif de toutes les questions, avec leurs explications.
+- **Contenu** : un mélange de Q1 à Q7 (Q8 reste réservée à Focus ligne). Toutes les lignes du périmètre. Parts : 15 % Q1, 10 % Q2, 20 % Q3, 15 % Q4, 20 % Q5, 10 % Q6, 10 % Q7, mélangées ; une réserve de 60 questions sans doublon est tirée au départ.
+- **Chrono** : 60 secondes, avec une barre de temps en haut à la place des 10 segments, et les secondes restantes à côté des points.
+  - Le temps se calcule sur l'heure réelle depuis le début de la partie : il continue de s'écouler si l'appli passe en arrière-plan, et il est recalculé au retour.
+  - Quand il est écoulé, la question en cours (pas encore répondue) est retirée, et la partie se termine avec les questions répondues.
+- **Rythme** : après une réponse, les états des options s'affichent pendant 700 ms, puis la question suivante arrive automatiquement. Pas de panneau d'explication pendant la partie (le résultat, « Juste ! » ou « Raté », est seulement annoncé aux lecteurs d'écran).
+- **Score** : nombre de bonnes réponses, sans demi-point ni pénalité (« presque » ne rapporte rien). Le record est le plus grand nombre de bonnes réponses.
+- **Fin** : le score en grand (« 12 bonnes réponses »), puis « Tes réponses » : le récapitulatif de toutes les questions, chacune avec son résultat écrit (Juste, Presque, Raté) et son explication. Une partie sans aucune réponse n'est pas enregistrée.
+- **Texte partagé** : la deuxième ligne devient « 12 bonnes réponses en 60 s · série de 5 jours », suivie d'un carré par question répondue.
 
 ### 5. La ligne (phase 4)
 

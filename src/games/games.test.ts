@@ -11,6 +11,8 @@ import {
   isFinished,
   recordFinishedGame,
   sessionScore,
+  stopSession,
+  timeLeftMs,
 } from '../domain/session';
 import { realNetwork } from '../domain/testing/realNetwork';
 import { gameIds, games } from '.';
@@ -40,7 +42,8 @@ it('Correspondances : cocher une ligne rejointe par un couloir reste juste', () 
   expect(checked).toBeGreaterThan(0);
 });
 
-const shareGames = gameIds.filter((id) => !('perLine' in games[id]));
+// Les jeux à deux types en 70 % et 30 % (Terminus, Correspondances).
+const shareGames = gameIds.filter((id) => games[id].mix.length === 2);
 
 describe.each(gameIds)('jeu %s', (id) => {
   const config: GameConfig = games[id];
@@ -48,7 +51,9 @@ describe.each(gameIds)('jeu %s', (id) => {
   const lineFor = (seed: number) =>
     config.perLine ? net.lines[seed % net.lines.length].id : undefined;
 
-  it.each(config.modes)('partie complète en %s : 10 questions sans doublon', (mode) => {
+  const n = config.questionCount;
+
+  it.each(config.modes)('partie complète en %s : toutes les questions, sans doublon', (mode) => {
     for (let seed = 0; seed < 100; seed++) {
       let s = createSession({
         config,
@@ -58,11 +63,11 @@ describe.each(gameIds)('jeu %s', (id) => {
         mastery: {},
         line: lineFor(seed),
       });
-      expect(s.questions).toHaveLength(10);
-      expect(new Set(s.questions.map((q) => q.key)).size).toBe(10);
+      expect(s.questions).toHaveLength(n);
+      expect(new Set(s.questions.map((q) => q.key)).size).toBe(n);
       while (!isFinished(s)) s = answerCurrent(s, right(currentQuestion(s)!));
-      expect(s.results).toHaveLength(10);
-      expect(sessionScore(s)).toBe(10);
+      expect(s.results).toHaveLength(n);
+      expect(sessionScore(s)).toBe(n);
     }
   });
 
@@ -193,5 +198,64 @@ describe('Focus ligne', () => {
     expect(newRecord).toBe(true);
     expect(progress.records['focus:M7']).toEqual({ score: 10, day: '2026-12-13' });
     expect(progress.records['focus:M1'].score).toBe(10);
+  });
+});
+
+describe('Quiz express', () => {
+  const config = games['quiz-express'];
+  const start = (seed: number, mode: 'choix' | 'saisie' = 'choix') =>
+    createSession({ config, net, mode, rng: createRng(seed), mastery: {} });
+
+  it('mélange les types Q1 à Q7, sans Q8', () => {
+    const types = new Set(start(1).questions.map((q) => q.type));
+    expect([...types].sort()).toEqual(
+      [
+        'intrus',
+        'ligne-du-terminus',
+        'lignes-de-station',
+        'plus-grosse-correspondance',
+        'station-entre-lignes',
+        'station-suivante',
+        'terminus-de-ligne',
+      ].sort(),
+    );
+    expect(start(1, 'saisie').questions.some((q) => q.type === 'intrus')).toBe(false);
+  });
+
+  it('compte les bonnes réponses, sans demi-point', () => {
+    let s = start(2);
+    s = answerCurrent(s, right(currentQuestion(s)!));
+    // Une réponse « presque » ou fausse ne rapporte rien.
+    const q = currentQuestion(s)!;
+    s = answerCurrent(s, { ids: q.expected.slice(0, Math.max(0, q.expected.length - 1)) });
+    expect(s.results[1].verdict.outcome).not.toBe('juste');
+    expect(sessionScore(s)).toBe(1);
+  });
+
+  it('le temps écoulé arrête la partie, et elle compte', () => {
+    let s = start(3);
+    for (let i = 0; i < 4; i++) s = answerCurrent(s, right(currentQuestion(s)!));
+    const stopped = stopSession(s);
+    expect(isFinished(stopped)).toBe(true);
+    expect(stopped.questions).toHaveLength(4);
+    const { progress, newRecord } = recordFinishedGame(
+      { mastery: {}, records: {}, streak: { current: 0, best: 0, lastDay: '' }, played: 0 },
+      stopped,
+      '2026-12-13',
+    );
+    expect(newRecord).toBe(true);
+    expect(progress.records['quiz-express'].score).toBe(4);
+  });
+});
+
+describe('chrono', () => {
+  it('se calcule sur l’heure réelle, même après un passage en arrière-plan', () => {
+    const t0 = 1_000_000;
+    expect(timeLeftMs(t0, t0, 60)).toBe(60_000);
+    expect(timeLeftMs(t0, t0 + 12_345, 60)).toBe(47_655);
+    // L'appli revient après 2 minutes en arrière-plan : le temps est écoulé.
+    expect(timeLeftMs(t0, t0 + 120_000, 60)).toBe(0);
+    // Une horloge qui recule ne rend pas plus de temps que la durée de la partie.
+    expect(timeLeftMs(t0, t0 - 5_000, 60)).toBe(60_000);
   });
 });

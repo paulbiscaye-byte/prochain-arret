@@ -1,6 +1,9 @@
 .quiz-bar {
   display: grid;
-  grid-template-columns: 44px 1fr auto;
+  /* ✕, avancement, puis les secondes (Quiz express) et les points. */
+  grid-template-columns: 44px 1fr;
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
   align-items: center;
   gap: 8px;
 }
@@ -71,13 +74,20 @@
 }
 
 .quiz-bar__time {
-  height: 4px;
-  border-radius: 2px;
+  height: 6px;
+  border-radius: 3px;
   background: linear-gradient(
     90deg,
     var(--ink) calc(var(--time-left) * 100%),
     var(--edge) calc(var(--time-left) * 100%)
   );
+}
+
+.quiz-bar__seconds {
+  color: var(--muted);
+  font: 700 1rem var(--font-sign);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .quiz-bar__points {
