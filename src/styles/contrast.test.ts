@@ -76,7 +76,12 @@ const TEXT_PAIRS: [text: string, background: string][] = [
 ];
 
 /** Signes seuls (✓ en gras) : éléments graphiques, 3:1 suffit (WCAG 1.4.11). */
-const SIGN_PAIRS: [text: string, background: string][] = [['ok', 'ok10']];
+const SIGN_PAIRS: [text: string, background: string][] = [
+  ['ok', 'ok10'],
+  ['plate-ok', 'plate-ink'], // carrés de la plaque du Défi du jour
+  ['plate-ko', 'plate-ink'],
+  ['plate-ink', 'plate'], // contour du bouton choisi au clavier, sur la plaque
+];
 
 function color(theme: Theme, name: string): Rgb {
   const t = TOKENS[theme];

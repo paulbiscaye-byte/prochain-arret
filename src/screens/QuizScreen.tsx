@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { Navigate, useBlocker, useNavigate, useParams } from 'react-router';
 import type { AnswerMode, Question, Verdict } from '../domain/questions/types';
 import { createRng } from '../domain/rng';
-import { dailySeed, dayLabel } from '../domain/daily';
+import { dayLabel } from '../domain/daily';
 import { submitTyped, type SaisieNotice } from '../domain/saisie';
 import { MAX_SAISIE_ERRORS, saisieProgress } from '../domain/scoring';
 import { scopeNetwork, type ScopedNetwork } from '../domain/scope';
@@ -22,6 +22,7 @@ import { NBSP, ofLine } from '../domain/questions/wording';
 import { isMastered } from '../domain/mastery';
 import { displayedStreak, parisDay } from '../domain/streak';
 import { games, isQuizGame, LINE_GAME_ID } from '../games';
+import { dailySession } from '../games/defiDuJour';
 import { useNetwork } from '../state/network';
 import { saveDailyAnswers, saveFinishedGame } from '../state/progress';
 import { appStore } from '../state/store';
@@ -58,18 +59,6 @@ const EXPRESS_PAUSE_MS = 700;
 type Phase =
   | { kind: 'playing'; round: number }
   | { kind: 'results'; round: number; session: Session; newRecord: boolean };
-
-/** Le défi d'un jour : tiré avec la graine du jour, le même pour tous (docs/jeux.md, 6). */
-function dailySession(config: GameConfig, net: ScopedNetwork, day: string): Session {
-  return createSession({
-    config,
-    net,
-    mode: 'choix',
-    rng: createRng(dailySeed(day)),
-    mastery: {},
-    day,
-  });
-}
 
 /** Quiz express, dans la barre : « 3 justes ». */
 function correctLabel(n: number): string {
@@ -146,18 +135,23 @@ export function QuizScreen() {
   // Défi du jour : déjà commencé aujourd'hui ? On reprend ses réponses (même défi seulement).
   const savedDaily = appStore.getState().progress.daily;
   const saved = day && savedDaily?.day === day ? savedDaily : undefined;
-  const resumed = day && saved ? replayAnswers(dailySession(config, net, day), saved) : undefined;
+  const resumed = day && saved ? replayAnswers(dailySession(net, day), saved) : undefined;
+  // Défi commencé, mais les données ont changé depuis : on ne le recommence pas à zéro.
+  if (day && phase.kind === 'playing' && saved && !resumed) {
+    return (
+      <main className="quiz quiz--message">
+        <p className="quiz__message">
+          {saved.done
+            ? 'Tu as déjà joué le défi du jour. Nouveau défi demain.'
+            : 'Le défi a changé depuis ta dernière réponse (mise à jour de l’appli). Nouveau défi demain.'}
+        </p>
+        <PrimaryButton onClick={goHome}>Accueil</PrimaryButton>
+      </main>
+    );
+  }
   // Déjà joué aujourd'hui : on revoit l'écran de fin, sans rejouer.
-  if (day && phase.kind === 'playing' && saved?.done) {
+  if (day && phase.kind === 'playing' && saved?.done && resumed) {
     const restored = resumed;
-    if (!restored) {
-      return (
-        <main className="quiz quiz--message">
-          <p className="quiz__message">Tu as déjà joué le défi du jour. Nouveau défi demain.</p>
-          <PrimaryButton onClick={goHome}>Accueil</PrimaryButton>
-        </main>
-      );
-    }
     return (
       <ResultsScreen
         gameName={gameName}
@@ -249,7 +243,7 @@ function QuizGame(props: QuizGameProps) {
     net: props.net,
     session:
       props.day !== undefined
-        ? (props.resume ?? dailySession(config, props.net, props.day))
+        ? (props.resume ?? dailySession(props.net, props.day))
         : createSession({
             config,
             net: props.net,

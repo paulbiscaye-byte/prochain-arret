@@ -84,7 +84,7 @@
 │  │                          UpdateBanner (bandeau de mise à jour)
 │  ├─ screens/                Home, LaunchSheet, QuizScreen (et quizStates : états des
 │  │                          propositions, bouton « Valider »), LineGameScreen, ResultsScreen,
-│  │                          SettingsScreen, AboutScreen, DevComponents ; gameInfo (nom,
+│  │                          SettingsScreen, AboutScreen, DevComponents, DailyPlate (plaque du Défi du jour) ; gameInfo (nom,
 │  │                          description, niveau et dessin de chaque jeu)
 │  ├─ env.d.ts                versions posées au build (__APP_VERSION__, __APP_BUILD__)
 │  └─ styles/                 tokens.css, base.css, fonts.css, contrast.test.ts (contrastes)

@@ -13,6 +13,8 @@ import { GameCard } from '../ui/GameCard';
 import { percentLabel, streakLabel } from '../ui/labels';
 import { ProgressMap } from '../ui/ProgressMap';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { defiDuJour } from '../games/defiDuJour';
+import { DailyPlate } from './DailyPlate';
 import { gameList } from './gameInfo';
 import { LaunchSheet } from './LaunchSheet';
 import './Home.css';
@@ -27,6 +29,7 @@ export function Home() {
 
   const network = state.status === 'ready' ? state.network.network : null;
   const net = useMemo(() => (network ? scopeNetwork(network, scope) : null), [network, scope]);
+  const metro = useMemo(() => (network ? scopeNetwork(network, 'base') : null), [network]);
 
   return (
     <>
@@ -40,6 +43,7 @@ export function Home() {
         onScope={setScope}
         onOpenGame={(game) => setSheet({ game, open: true, opened: (sheet?.opened ?? 0) + 1 })}
         gameLine={(game) => games[game].line}
+        metro={metro}
       />
       {sheet && (
         <LaunchSheet
@@ -67,6 +71,10 @@ interface HomeViewProps {
   onOpenGame: (game: GameId) => void;
   /** Ligne choisie pour un jeu (Focus ligne, La ligne), pour son dessin. */
   gameLine?: (game: GameId) => string | undefined;
+  /** Le réseau Métro, pour le Défi du jour (par défaut `net` s'il est déjà le Métro). */
+  metro?: ScopedNetwork | null;
+  /** Heure fixe pour la plaque du Défi du jour (tests) ; sinon elle suit l'heure réelle. */
+  now?: Date;
 }
 
 export function HomeView({
@@ -79,7 +87,10 @@ export function HomeView({
   onScope,
   onOpenGame,
   gameLine,
+  metro: metroProp,
+  now,
 }: HomeViewProps) {
+  const metro = metroProp ?? (net?.scope === 'base' ? net : null);
   return (
     <main className="home">
       <header className="home-bar">
@@ -100,6 +111,9 @@ export function HomeView({
         </p>
       )}
 
+      {/* Le défi est le même pour tous : toujours tiré sur le Métro (docs/jeux.md, 6). */}
+      {metro && <DailyPlate net={metro} progress={progress} initialNow={now} />}
+
       {net && <ProgressCard net={net} progress={progress} />}
 
       {!failed && (
@@ -116,16 +130,19 @@ export function HomeView({
 
       {net && (
         <nav className="home-games" aria-label="Les jeux">
-          {gameList.map((game) => (
-            <GameCard
-              key={game.id}
-              icon={game.icon(net, gameLine?.(game.id))}
-              name={game.name}
-              description={game.status?.(progress, today) ?? game.description}
-              level={game.level}
-              onClick={() => onOpenGame(game.id)}
-            />
-          ))}
+          {/* Le Défi du jour a sa plaque en haut : il n'est pas dans la liste. */}
+          {gameList
+            .filter((game) => game.id !== defiDuJour.id)
+            .map((game) => (
+              <GameCard
+                key={game.id}
+                icon={game.icon(net, gameLine?.(game.id))}
+                name={game.name}
+                description={game.description}
+                level={game.level}
+                onClick={() => onOpenGame(game.id)}
+              />
+            ))}
         </nav>
       )}
 

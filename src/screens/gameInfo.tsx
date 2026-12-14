@@ -4,8 +4,7 @@
 import type { ReactNode } from 'react';
 import { NBSP } from '../domain/questions/wording';
 import type { ScopedNetwork } from '../domain/scope';
-import { games, type GameId } from '../games';
-import type { Progress } from '../domain/session';
+import type { GameId } from '../games';
 import {
   CorrespondancesIcon,
   DailyIcon,
@@ -13,7 +12,6 @@ import {
   LineIcon,
   TerminusIcon,
 } from '../ui/GameIcons';
-import { scoreLabel } from '../ui/labels';
 import { LinePill } from '../ui/LinePill';
 
 export interface GameInfo {
@@ -26,14 +24,6 @@ export interface GameInfo {
   level: string;
   /** `line` : la ligne choisie pour ce jeu, s'il en a une (Focus ligne). */
   icon: (net: ScopedNetwork, line?: string) => ReactNode;
-  /** Remplace la description selon la progression (Défi du jour : « Fait : 4,5 / 5 »). */
-  status?: (progress: Progress, today: string) => string | undefined;
-}
-
-/** Défi du jour : le score du jour s'il est déjà joué. */
-export function dailyDone(progress: Progress, today: string): number | undefined {
-  const daily = progress.daily;
-  return daily?.day === today && daily.done ? daily.score : undefined;
 }
 
 /** La ligne qui a le plus de terminus (la plus parlante pour le dessin). */
@@ -57,12 +47,6 @@ export const gameList: GameInfo[] = [
     explanation: `5${NBSP}questions sur le métro, de plus en plus dures, les mêmes pour tout le monde aujourd’hui. Une seule partie par jour : compare ton résultat avec tes amis.`,
     level: 'Chaque jour',
     icon: (net) => <DailyIcon color={mostForked(net)?.color ?? 'currentColor'} />,
-    status: (progress, today) => {
-      const score = dailyDone(progress, today);
-      return score === undefined
-        ? undefined
-        : `Fait${NBSP}: ${scoreLabel(score, games['defi-du-jour'].questionCount)} · nouveau défi demain`;
-    },
   },
   {
     id: 'terminus',

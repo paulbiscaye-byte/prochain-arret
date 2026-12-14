@@ -327,8 +327,8 @@ Ajouté à la demande de Paul (carte blanche sur le contenu) : comme les jeux de
   - **limite connue** : le tirage dépend aussi de la version des données et de l'appli. Un ami qui n'a pas encore touché « Recharger » après une mise à jour peut avoir un autre défi le même jour.
 - **Une seule partie par jour** :
   - chaque réponse est gardée dès qu'elle est donnée. Quitter en cours de route (✕, retour, appli fermée) ne permet pas de recommencer : en revenant, on reprend à la première question sans réponse, et les réponses déjà données ne changent plus ;
-  - une fois le défi fini, la carte de l'accueil montre « Fait : 4,5 / 5 · nouveau défi demain ». La toucher ouvre la feuille de lancement, dont le bouton « Revoir mes réponses » montre à nouveau l'écran de fin du jour (sans « Rejouer ») ;
-  - les réponses gardées ne sont rejouées que sur le même défi (mêmes questions) : si les données ont changé dans la journée, un message le dit à la place.
+  - une fois le défi fini, la plaque de l'accueil montre le score, et « Revoir » montre à nouveau l'écran de fin du jour (sans « Rejouer ») ;
+  - les réponses gardées ne sont rejouées que sur le même défi (mêmes questions) : si les données ont changé dans la journée, un message le dit à la place, que le défi soit fini ou en cours (on ne recommence pas un défi commencé).
 - **Score** : comme les autres quiz, sur 5 avec les demi-points. Pas de record.
 - **Maîtrise et série** : le défi compte pour la maîtrise et pour la série, comme une partie normale.
 - **Écran de fin** : « Défi du 14 décembre », le score, la série, « À revoir », puis **Partager** et **Accueil**, et la phrase « Nouveau défi demain. ».
@@ -341,7 +341,10 @@ Prochain arrêt · Défi du 14 décembre
 https://<adresse du jeu>
 ```
 
-- **Sur l'accueil** : une carte « Défi du jour » en premier, au-dessus des autres jeux, avec l'étiquette « Chaque jour ».
+- **Sur l'accueil** (variante A choisie par Paul le 2026-12-14) : une grande **plaque du défi**, juste sous l'en-tête, avant la carte de progression. Le défi n'est plus dans la liste des jeux. Trois états :
+  - **à jouer** : « Défi du 14 décembre », « 5 questions, les mêmes pour tout le monde », bouton « Jouer le défi » (la partie démarre tout de suite, sans feuille de lancement) ;
+  - **en cours** (quitté avant la fin) : « Défi du 14 décembre · en cours », « 2 réponses sur 5 », bouton « Reprendre le défi » ;
+  - **fait** : « Défi du 14 décembre · fait », le score en grand (« 4,5 / 5 ») et ses 5 carrés, les boutons « Partager » (même texte qu'à la fin de la partie) et « Revoir » (l'écran de fin du jour), puis « Nouveau défi dans 9 h 12 » (temps qui reste jusqu'à minuit à Paris, mis à jour chaque minute).
 
 ## Écrans et navigation
 
@@ -354,7 +357,7 @@ Accueil ──► Feuille de lancement (réglages du jeu, ligne si besoin) ─�
 
 | Écran | Contenu | Référence |
 |---|---|---|
-| Accueil | Nom et série (en haut à droite), carte de progression, sélecteur de réseau, liste des jeux avec leur niveau (le Défi du jour en premier). Les jeux pas encore construits sont absents (pas de « bientôt »). | Maquette 1 |
+| Accueil | Nom et série (en haut à droite), plaque du Défi du jour (sous l'en-tête), carte de progression, sélecteur de réseau, liste des jeux avec leur niveau. Les jeux pas encore construits sont absents (pas de « bientôt »). | Maquette 1 |
 | Feuille de lancement | Voir [Lancement d'un jeu](#lancement-dun-jeu). | À dessiner en phase 3 |
 | Partie de quiz | Barre de progression (10 segments), ✕, points, question, réponses, panneau d'explication. | Maquettes 2, 2 bis et 3 |
 | La ligne | Voir ci-dessus. | Maquette 4 |

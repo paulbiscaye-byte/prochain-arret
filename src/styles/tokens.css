@@ -24,6 +24,9 @@
   --plate-top: #22377a;
   --plate-bottom: #16255a;
   --plate-ink: #ffffff;
+  /* Signes ✓ et ✕ des carrés blancs de la plaque du Défi du jour. */
+  --plate-ok: #11804a;
+  --plate-ko: #c42034;
 }
 
 :root[data-theme='jour'] {

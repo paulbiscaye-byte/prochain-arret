@@ -24,10 +24,15 @@ export function shareText(params: {
 }): string {
   const { gameName, score, total, streak, outcomes, url, scoreText } = params;
   const days = `${streak} ${streak >= 2 ? 'jours' : 'jour'}`;
-  return [
-    `Prochain arrêt · ${gameName}`,
-    `${scoreText ?? `${formatPoints(score)}/${total}`} · série de ${days}`,
-    outcomes.map((o) => SQUARES[o]).join(''),
-    url,
-  ].join('\n');
+  return (
+    [
+      `Prochain arrêt · ${gameName}`,
+      `${scoreText ?? `${formatPoints(score)}/${total}`} · série de ${days}`,
+      outcomes.map((o) => SQUARES[o]).join(''),
+      url,
+    ]
+      // Pas de ligne vide quand il n'y a aucun carré à montrer.
+      .filter((line) => line !== '')
+      .join('\n')
+  );
 }

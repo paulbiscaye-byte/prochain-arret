@@ -8,13 +8,12 @@ import { clockLabel, lineRecordKey, lineScoreLabel } from '../domain/lineGame';
 import { games, isQuizGame, type GameId } from '../games';
 import { useProgress } from '../state/progress';
 import { setGameLine, setGameMode, useSettings } from '../state/settings';
-import { parisDay } from '../domain/streak';
-import { gameScoreLabel, scoreLabel } from '../ui/labels';
+import { gameScoreLabel } from '../ui/labels';
 import { PillGrid } from '../ui/PillGrid';
 import { PrimaryButton } from '../ui/PrimaryButton';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Sheet } from '../ui/Sheet';
-import { dailyDone, gameInfo } from './gameInfo';
+import { gameInfo } from './gameInfo';
 import './LaunchSheet.css';
 
 const MODE_LABELS: Record<AnswerMode, string> = { choix: 'Choix', saisie: 'Saisie' };
@@ -36,8 +35,7 @@ interface LaunchSheetProps {
 export function LaunchSheet({ gameId, net, open, onClose }: LaunchSheetProps) {
   const navigate = useNavigate();
   const settings = useSettings();
-  const progress = useProgress();
-  const { records } = progress;
+  const { records } = useProgress();
   const info = gameInfo(gameId);
   // La ligne n'est pas un jeu du moteur de questions : pas de mode, un record par ligne.
   const config: GameConfig | undefined = isQuizGame(gameId) ? games[gameId] : undefined;
@@ -57,8 +55,6 @@ export function LaunchSheet({ gameId, net, open, onClose }: LaunchSheetProps) {
       : gameId;
   const record = recordKey ? records[recordKey] : undefined;
   const canPlay = !perLine || line !== undefined;
-  // Défi du jour : déjà joué aujourd'hui ? On revoit alors l'écran de fin.
-  const doneToday = config?.daily ? dailyDone(progress, parisDay(new Date())) : undefined;
 
   // La ligne : « 21 / 38 en 06:12 », et sous chaque pastille « 21/38 ».
   const lineTotal = (id: string) => net?.line(id)?.stationIds.length ?? 0;
@@ -84,15 +80,7 @@ export function LaunchSheet({ gameId, net, open, onClose }: LaunchSheetProps) {
   return (
     <Sheet open={open} onClose={onClose} title={info.name}>
       <p className="launch-sheet__text">{info.explanation}</p>
-      {config?.daily ? (
-        <p className="launch-sheet__record">
-          {doneToday === undefined
-            ? 'Pas encore joué aujourd’hui.'
-            : `Fait aujourd’hui${NBSP}: ${scoreLabel(doneToday, config?.questionCount ?? 0)}. Nouveau défi demain.`}
-        </p>
-      ) : (
-        (!perLine || line) && <p className="launch-sheet__record">{recordText}</p>
-      )}
+      {(!perLine || line) && <p className="launch-sheet__record">{recordText}</p>}
       {config && config.modes.length > 1 && (
         <div className="launch-sheet__setting">
           <p className="launch-sheet__label" aria-hidden="true">
@@ -116,7 +104,7 @@ export function LaunchSheet({ gameId, net, open, onClose }: LaunchSheetProps) {
         />
       )}
       <PrimaryButton onClick={play} disabled={!canPlay}>
-        {!canPlay ? 'Choisis une ligne' : doneToday !== undefined ? 'Revoir mes réponses' : 'Jouer'}
+        {canPlay ? 'Jouer' : 'Choisis une ligne'}
       </PrimaryButton>
     </Sheet>
   );
