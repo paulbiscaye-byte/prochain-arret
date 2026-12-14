@@ -7,7 +7,7 @@ import { announce, subscribe } from './announce';
 import { AnswerSlots } from './AnswerSlots';
 import { AttemptNotice } from './AttemptNotice';
 import { FeedbackPanel } from './FeedbackPanel';
-import { feedbackTitle, lineName, pointsLabel } from './labels';
+import { feedbackTitle, lineName, lineTag, pointsLabel } from './labels';
 import { LinePill } from './LinePill';
 import { OptionButton } from './OptionButton';
 import { PillGrid } from './PillGrid';
@@ -26,6 +26,10 @@ describe('textes communs', () => {
     expect(lineName('7')).toBe('Ligne 7');
     expect(lineName('A', 'rer')).toBe('RER A');
     expect(lineName('T3a', 'tram')).toBe('Tram T3a');
+    // Dans le nom d'un jeu : « La ligne 7 », « La ligne RER A », « La ligne T3a ».
+    expect(lineTag('7')).toBe('7');
+    expect(lineTag('A', 'rer')).toBe('RER A');
+    expect(lineTag('T3a', 'tram')).toBe('T3a');
   });
 
   it('écrit les points avec une virgule et une espace insécable', () => {
@@ -93,6 +97,22 @@ describe('composants', () => {
     expect(out).toContain(`aria-label="Ligne ${b.label}, oubliée"`);
     expect(out).toContain(`aria-label="Ligne ${c.label}, en trop"`);
     expect(out).toContain(`--pill-color:${a.color}`);
+  });
+
+  it('PillGrid : une section par mode, avec son titre, en mode « + RER et tram »', () => {
+    const rer = realNetwork.lines.filter((l) => l.mode === 'rer');
+    const tram = realNetwork.lines.filter((l) => l.mode === 'tram');
+    const out = html(<PillGrid label="Lignes" lines={[...metro, ...rer, ...tram]} states={{}} />);
+    expect(out.match(/<li/g)).toHaveLength(metro.length + rer.length + tram.length);
+    expect(out).toContain('aria-label="Lignes"');
+    for (const title of ['Métro', 'RER', 'Tram']) {
+      expect(out).toContain(`<ul class="pill-grid" aria-label="${title}">`);
+    }
+    expect(out.indexOf('aria-label="RER"')).toBeLessThan(out.indexOf('aria-label="Tram"'));
+    // Métro seul : pas de titre.
+    expect(html(<PillGrid label="Lignes" lines={metro} states={{}} />)).not.toContain(
+      'pill-grid__title',
+    );
   });
 
   it('AnswerSlots : case vide grise, case trouvée avec ✓', () => {

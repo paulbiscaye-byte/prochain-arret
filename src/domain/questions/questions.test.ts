@@ -2,7 +2,6 @@
 // 1 000 tirages par type et par mode, sur tout le réseau.
 
 import { describe, expect, it } from 'vitest';
-import type { Network } from '../network';
 import { createRng } from '../rng';
 import { scopeNetwork, type ScopedNetwork } from '../scope';
 import { realNetwork } from '../testing/realNetwork';
@@ -15,62 +14,8 @@ import type { AnswerMode, GenContext, Question, QuestionTypeId, Subject, Verdict
 const RUNS = 1000;
 const base = scopeNetwork(realNetwork, 'base');
 
-/**
- * Le vrai métro plus trois RER inventés qui passent à Châtelet – Les Halles, reliée à Châtelet
- * par un couloir. Le vrai RER (T5.1) sera essayé avec l'interface étendue, en T5.2.
- */
-function withRer(): Network {
-  const metro = realNetwork.lines.filter((line) => line.mode === 'metro');
-  const metroIds = new Set(metro.map((line) => line.id));
-  const metroStations = realNetwork.stations
-    .map((s) => ({
-      ...s,
-      lineIds: s.lineIds.filter((id) => metroIds.has(id)),
-    }))
-    .filter((s) => s.lineIds.length > 0);
-  const metroStationIds = new Set(metroStations.map((s) => s.id));
-  const hub = 'chatelet-les-halles';
-  const rer = ['A', 'B', 'D'].map((label) => {
-    const ends = [`rer-${label}-ouest`, `rer-${label}-est`];
-    return {
-      id: `R${label}`,
-      mode: 'rer' as const,
-      scope: 'etendu' as const,
-      label,
-      color: '#123456',
-      textColor: '#ffffff',
-      idfmId: `rer-${label}`,
-      stationIds: [ends[0], hub, ends[1]],
-      terminus: ends,
-      paths: [[ends[0], hub, ends[1]]],
-    };
-  });
-  const fake = (id: string, name: string, lineIds: string[], walkLinks: string[] = []) => ({
-    id,
-    name,
-    aliases: [],
-    lineIds,
-    walkLinks,
-    lat: 48.86,
-    lon: 2.35,
-    zdc: 0,
-  });
-  return {
-    ...realNetwork,
-    lines: [...metro, ...rer],
-    stations: [
-      ...metroStations
-        .map((s) => ({ ...s, walkLinks: s.walkLinks.filter((id) => metroStationIds.has(id)) }))
-        .map((s) => (s.id === 'chatelet' ? { ...s, walkLinks: [...s.walkLinks, hub] } : s)),
-      fake(hub, 'Châtelet – Les Halles', ['RA', 'RB', 'RD'], ['chatelet']),
-      ...rer.flatMap((l) => [
-        fake(l.terminus[0], `Ouest ${l.label}`, [l.id]),
-        fake(l.terminus[1], `Est ${l.label}`, [l.id]),
-      ]),
-    ],
-  };
-}
-const extended = scopeNetwork(withRer(), 'etendu');
+/** Le vrai réseau, RER et tram compris (« + RER et tram »). */
+const extended = scopeNetwork(realNetwork, 'etendu');
 
 function ctx(
   net: ScopedNetwork,
@@ -315,20 +260,38 @@ describe.each(questionTypes)('%s : tests de propriétés', (type) => {
     }
   });
 
-  it('chaque sujet du réseau donne une question sûre', () => {
+  it.each([
+    ['Métro', base],
+    ['+ RER et tram', extended],
+  ] as const)('chaque sujet du réseau donne une question sûre (%s)', (_name, net) => {
     // Un poids à 1 pour ce seul sujet : parcours exhaustif, pas seulement aléatoire.
     for (const mode of ['choix', 'saisie'] as const) {
       const subjects: Subject[] = [
-        ...base.lines.map((l) => ({ kind: 'terminus' as const, lineId: l.id })),
-        ...base.lines.map((l) => ({ kind: 'line' as const, lineId: l.id })),
-        ...base.stations.map((s) => ({ kind: 'station' as const, id: s.id })),
+        ...net.lines.map((l) => ({ kind: 'terminus' as const, lineId: l.id })),
+        ...net.lines.map((l) => ({ kind: 'line' as const, lineId: l.id })),
+        ...net.stations.map((s) => ({ kind: 'station' as const, id: s.id })),
       ];
       for (const subject of subjects) {
         const same = (x: Subject) => JSON.stringify(x) === JSON.stringify(subject);
-        const q = generate(ctx(base, 1, mode, { weights: (x) => (same(x) ? 1 : 0) }));
+        const q = generate(ctx(net, 1, mode, { weights: (x) => (same(x) ? 1 : 0) }));
         if (q === null) continue; // sujet d'un autre type de question
         expect(same(q.subject)).toBe(true);
-        checkQuestion(base, q, type, mode);
+        checkQuestion(net, q, type, mode);
+      }
+    }
+  });
+
+  it('respecte la ligne imposée, RER et tram compris', () => {
+    for (const mode of typeModes(type)) {
+      for (const line of extended.lines.filter((l) => l.mode !== 'metro')) {
+        for (let seed = 1; seed <= 10; seed++) {
+          const q = generate(ctx(extended, seed, mode, { line: line.id }));
+          if (q === null) continue; // Q7, Q8 : pas toujours possibles
+          checkQuestion(extended, q, type, mode);
+          expect(q.key).toContain(
+            type === 'ligne-du-terminus' || type === 'lignes-de-station' ? ':' : line.id,
+          );
+        }
       }
     }
   });

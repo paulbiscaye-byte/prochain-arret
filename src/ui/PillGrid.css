@@ -94,3 +94,20 @@
   align-items: center;
   gap: 2px;
 }
+
+/* Mode « + RER et tram » : une section par mode, sous un petit titre. */
+.pill-grid__sections {
+  display: grid;
+  gap: 16px;
+}
+
+.pill-grid__section {
+  display: grid;
+  gap: 8px;
+}
+
+.pill-grid__title {
+  margin: 0;
+  color: var(--muted);
+  font: 600 0.8125rem/1.2 var(--font-text);
+}

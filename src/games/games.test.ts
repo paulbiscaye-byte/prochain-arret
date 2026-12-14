@@ -113,6 +113,34 @@ describe.each(quizGameIds)('jeu %s', (id) => {
   });
 });
 
+describe('« + RER et tram » : chaque jeu se joue jusqu’au bout', () => {
+  const extended = scopeNetwork(realNetwork, 'etendu');
+  const playable = quizGameIds.filter((id) => !(games[id] as GameConfig).daily); // le défi reste sur le Métro
+
+  it.each(playable)('%s', (id) => {
+    const config: GameConfig = games[id];
+    for (const mode of config.modes) {
+      for (let seed = 0; seed < extended.lines.length * 2; seed++) {
+        const line = config.perLine ? extended.lines[seed % extended.lines.length].id : undefined;
+        let s = createSession({
+          config,
+          net: extended,
+          mode,
+          rng: createRng(seed),
+          mastery: {},
+          line,
+        });
+        expect(new Set(s.questions.map((q) => q.key)).size).toBe(s.questions.length);
+        if (!config.timeLimit)
+          expect(s.questions, `${line} ${seed}`).toHaveLength(config.questionCount);
+        while (!isFinished(s) && currentQuestion(s))
+          s = answerCurrent(s, right(currentQuestion(s)!));
+        expect(sessionScore(s)).toBe(s.results.length);
+      }
+    }
+  });
+});
+
 describe('Focus ligne', () => {
   const config = games['focus-ligne'];
   const count = (qs: Question[], type: string) => qs.filter((q) => q.type === type).length;

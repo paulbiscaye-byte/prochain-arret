@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { layoutStations, lineLayout } from './lineLayout';
+import { layoutStations, lineLayout, type TreeBranch } from './lineLayout';
 import { realNetwork } from './testing/realNetwork';
 
 const line = (id: string) => realNetwork.lines.find((l) => l.id === id)!;
 
 describe('plan de ligne', () => {
-  // Le RER, avec plus de deux branches, attend T5.2 (docs/roadmap.md).
-  it.each(realNetwork.lines.filter((l) => l.mode !== 'rer').map((l) => l.id))(
+  it.each(realNetwork.lines.map((l) => l.id))(
     '%s : chaque station une fois, rien de plus',
     (id) => {
       const ids = layoutStations(lineLayout(line(id)));
@@ -64,5 +63,64 @@ describe('plan de ligne', () => {
       [['place-des-fetes'], 'down'],
       [['danube'], 'up'],
     ]);
+  });
+
+  it('le RER E : un tronc puis deux branches, comme la 7', () => {
+    expect(lineLayout(line('RE')).map((b) => b.kind)).toEqual(['stations', 'fork']);
+  });
+
+  /** Les branches d'une arborescence : gare de départ, dernière gare, gare où elle rejoint. */
+  function branches(root: TreeBranch): [string, string, string?][] {
+    return root.children.flatMap((c) => [
+      [c.from, c.branch.ids.at(-1)!, c.branch.rejoins] as [string, string, string?],
+      ...branches(c.branch),
+    ]);
+  }
+
+  it('le RER A : une arborescence, branches de Poissy, Saint-Germain et Boissy', () => {
+    const [tree] = lineLayout(line('RA'));
+    expect(tree.kind).toBe('tree');
+    if (tree.kind !== 'tree') return;
+    expect([tree.root.ids[0], tree.root.ids.at(-1)]).toEqual([
+      'cergy-le-haut',
+      'marne-la-vallee-chessy',
+    ]);
+    expect(branches(tree.root)).toEqual([
+      ['vincennes', 'boissy-saint-leger', undefined],
+      ['nanterre-prefecture', 'saint-germain-en-laye', undefined],
+      ['maisons-laffitte', 'poissy', undefined],
+    ]);
+  });
+
+  it('le RER D : les branches qui retrouvent la ligne le disent', () => {
+    const [tree] = lineLayout(line('RD'));
+    if (tree.kind !== 'tree') throw new Error('arborescence attendue');
+    const rejoining = branches(tree.root).filter(([, , rejoins]) => rejoins);
+    expect(rejoining.length).toBeGreaterThan(0);
+    for (const [, , rejoins] of rejoining) {
+      expect(line('RD').stationIds).toContain(rejoins);
+    }
+  });
+
+  it.each(['RA', 'RB', 'RC', 'RD'])('%s : chaque trait du plan relie deux gares voisines', (id) => {
+    const l = line(id);
+    const [tree] = lineLayout(l);
+    if (tree.kind !== 'tree') throw new Error('arborescence attendue');
+    // Deux gares voisines : elles se suivent sur un des chemins de la ligne.
+    const pairs = new Set(
+      l.paths.flatMap((p) => p.slice(1).flatMap((b, i) => [`${p[i]}>${b}`, `${b}>${p[i]}`])),
+    );
+    const linked = (a: string, b: string) =>
+      expect(pairs.has(`${a}>${b}`), `${a} – ${b}`).toBe(true);
+    const walk = (b: TreeBranch) => {
+      b.ids.slice(1).forEach((s, i) => linked(b.ids[i], s));
+      for (const c of b.children) {
+        expect(b.ids).toContain(c.from);
+        linked(c.from, c.branch.ids[0]);
+        if (c.branch.rejoins) linked(c.branch.ids.at(-1)!, c.branch.rejoins);
+        walk(c.branch);
+      }
+    };
+    walk(tree.root);
   });
 });

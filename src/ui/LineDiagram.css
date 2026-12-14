@@ -80,17 +80,17 @@
   background: var(--bg);
 }
 
-/* Terminus : cercle de 18 px contourné d'encre, le trait s'arrête au centre. */
-.line-diagram__stop--terminus-top::before {
+/* Terminus : cercle de 18 px contourné d'encre. Au bout du trait, celui-ci s'arrête au centre
+   (au RER, un terminus peut aussi être une gare de passage : le trait continue). */
+.line-diagram__stop--end-top::before {
   top: 50%;
 }
 
-.line-diagram__stop--terminus-bottom::before {
+.line-diagram__stop--end-bottom::before {
   bottom: 50%;
 }
 
-.line-diagram__stop--terminus-top::after,
-.line-diagram__stop--terminus-bottom::after {
+.line-diagram__stop--terminus::after {
   left: 5px;
   width: 18px;
   height: 18px;
@@ -195,4 +195,69 @@
   left: 11px;
   width: 6px;
   background: var(--line-color);
+}
+
+/* Arborescence (RER) : une branche part en retrait de 24 px sous sa gare d'embranchement. Le
+   trait principal continue à gauche, sauf sous la dernière gare de la liste. */
+.line-diagram__branch {
+  position: relative;
+  padding-left: 24px;
+}
+
+.line-diagram__branch::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 6px;
+  background: var(--line-color);
+}
+
+.line-diagram__branch.is-last::before {
+  content: none;
+}
+
+/* Le coude : le trait part à angle droit, coin arrondi de 14 px, vers le trait de la branche. */
+.line-diagram__elbow {
+  position: absolute;
+  top: 0;
+  left: 11px;
+  width: 30px;
+  height: 14px;
+  border: 6px solid var(--line-color);
+  border-bottom: 0;
+  border-left: 0;
+  border-top-right-radius: 14px;
+}
+
+.line-diagram__branch .line-diagram__list {
+  padding-top: 14px;
+}
+
+/* Deuxième branche depuis la même gare : un rappel, puis son coude. */
+.line-diagram__from {
+  margin: 0;
+  padding: 8px 0 0 34px;
+  color: var(--muted);
+  font: 500 0.8125rem/20px var(--font-text);
+}
+
+.line-diagram__branch.is-sibling > .line-diagram__elbow {
+  top: 28px;
+}
+
+.line-diagram__rejoins {
+  position: relative;
+  margin: 0;
+  padding: 0 0 4px 34px;
+  color: var(--muted);
+  font: 500 0.8125rem/20px var(--font-text);
+}
+
+/* Dernière branche sœur : le trait principal descend jusqu'à son coude, puis s'arrête. */
+.line-diagram__branch.is-sibling.is-last::before {
+  content: '';
+  bottom: auto;
+  height: 34px;
 }

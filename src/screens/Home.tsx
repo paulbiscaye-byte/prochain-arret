@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import type { Scope } from '../domain/network';
 import { masteredShare, progressRows } from '../domain/mastery';
-import { scopeNetwork, type ScopedNetwork } from '../domain/scope';
-import { canChooseExtended } from './extendedScope';
+import { hasExtendedLines, scopeNetwork, type ScopedNetwork } from '../domain/scope';
 import { displayedStreak, parisDay } from '../domain/streak';
 import type { GameId } from '../games';
 import { useNetwork } from '../state/network';
@@ -40,7 +39,7 @@ export function Home() {
         progress={progress}
         today={parisDay(new Date())}
         scope={scope}
-        extendedAvailable={network ? canChooseExtended(network) : false}
+        extendedAvailable={network ? hasExtendedLines(network) : false}
         onScope={setScope}
         onOpenGame={(game) => setSheet({ game, open: true, opened: (sheet?.opened ?? 0) + 1 })}
         gameLine={(game) => games[game].line}
@@ -161,6 +160,10 @@ function ProgressCard({ net, progress }: { net: ScopedNetwork; progress: Progres
     ...row,
     color: net.line(row.lineId)?.color ?? 'currentColor',
   }));
+  // 38 colonnes au plus (la 7, la plus longue du métro) : le RER C passe sur deux rangées.
+  const maxColumns = Math.max(
+    ...net.lines.filter((l) => l.scope === 'base').map((l) => l.stationIds.length),
+  );
   const share = masteredShare(progress.mastery, net);
   const total = net.stations.length;
   const mastered = Math.round(share * total);
@@ -179,7 +182,7 @@ function ProgressCard({ net, progress }: { net: ScopedNetwork; progress: Progres
           un point par station
         </p>
       </div>
-      <ProgressMap rows={rows} mastered={mastered} total={total} />
+      <ProgressMap rows={rows} mastered={mastered} total={total} maxColumns={maxColumns} />
     </section>
   );
 }

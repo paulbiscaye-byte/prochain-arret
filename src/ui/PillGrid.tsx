@@ -1,4 +1,4 @@
-import type { Line } from '../domain/network';
+import type { Line, Mode } from '../domain/network';
 import { lineName } from './labels';
 import { LinePill } from './LinePill';
 import './PillGrid.css';
@@ -31,8 +31,37 @@ interface PillGridProps {
   captions?: Record<string, string>;
 }
 
-/** Grille de 4 colonnes de pastilles à toucher (Q3, et Q2 en mode Saisie). */
-export function PillGrid({ label, lines, states, onToggle, size = 54, captions }: PillGridProps) {
+/** Titres des sections de la grille, quand elle mêle plusieurs modes (jeux.md, Grille de pastilles). */
+const SECTION_TITLES: Record<Mode, string> = { metro: 'Métro', rer: 'RER', tram: 'Tram' };
+const MODE_ORDER: Mode[] = ['metro', 'rer', 'tram'];
+
+/**
+ * Grille de 4 colonnes de pastilles à toucher (Q3, et Q2 en mode Saisie). En mode « + RER et
+ * tram », une section par mode, sous un titre : Métro, puis RER, puis Tram.
+ */
+export function PillGrid(props: PillGridProps) {
+  const { label, lines } = props;
+  const modes = MODE_ORDER.filter((mode) => lines.some((line) => line.mode === mode));
+  if (modes.length <= 1) return <Pills {...props} />;
+  return (
+    <div className="pill-grid__sections" role="group" aria-label={label}>
+      {modes.map((mode) => (
+        <section key={mode} className="pill-grid__section">
+          <p className="pill-grid__title" aria-hidden="true">
+            {SECTION_TITLES[mode]}
+          </p>
+          <Pills
+            {...props}
+            label={SECTION_TITLES[mode]}
+            lines={lines.filter((line) => line.mode === mode)}
+          />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Pills({ label, lines, states, onToggle, size = 54, captions }: PillGridProps) {
   return (
     <ul className="pill-grid" aria-label={label}>
       {lines.map((line) => {

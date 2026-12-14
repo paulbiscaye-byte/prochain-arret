@@ -24,7 +24,7 @@ import { saveLineGame } from '../state/progress';
 import { useSettings } from '../state/settings';
 import { appStore } from '../state/store';
 import { announce } from '../ui/announce';
-import { lineName, streakLabel } from '../ui/labels';
+import { lineName, lineTag, streakLabel } from '../ui/labels';
 import { LineDiagram, type StopState } from '../ui/LineDiagram';
 import { LinePill } from '../ui/LinePill';
 import { PrimaryButton } from '../ui/PrimaryButton';
@@ -343,7 +343,7 @@ function LineResults({ net, line, game, newRecord, onReplay, onHome }: LineResul
     setShareNote(null);
     const outcome = await shareResult(
       lineShareText({
-        lineLabel: line.label,
+        lineLabel: lineTag(line.label, line.mode),
         found: game.found.length,
         total,
         timeMs,
@@ -360,7 +360,7 @@ function LineResults({ net, line, game, newRecord, onReplay, onHome }: LineResul
   return (
     <main className="results">
       <header className="results__head">
-        <p className="results__game">La ligne {line.label}</p>
+        <p className="results__game">La ligne {lineTag(line.label, line.mode)}</p>
         <h1 className="results__score" ref={title} tabIndex={-1}>
           <span className="visually-hidden">{`Ton score${NBSP}: `}</span>
           {scoreText}

@@ -28,10 +28,10 @@ function emptyProgress(): Progress {
 }
 
 /** Joue une entrée comme l'écran : validation automatique, sinon Entrée. */
-function play(game: LineGame, text: string, now = 0): LineGame {
-  const auto = autoMatch(game, net, text);
+function play(game: LineGame, text: string, now = 0, scoped = net): LineGame {
+  const auto = autoMatch(game, scoped, text);
   if (auto) return addFound(game, auto, now);
-  const outcome = submitLineEntry(game, net, text);
+  const outcome = submitLineEntry(game, scoped, text);
   return outcome.kind === 'trouvee' ? addFound(game, outcome.stationId, now) : game;
 }
 
@@ -244,6 +244,19 @@ describe('La ligne : textes', () => {
       const line = net.line(id)!;
       let game = createLineGame(net, id, 0);
       for (const station of net.stationsOf(id)) game = play(game, station.name);
+      expect(game.found, id).toHaveLength(line.stationIds.length);
+      expect(isLineGameOver(game)).toBe(true);
+    }
+  });
+
+  it('en « + RER et tram », chaque ligne se finit aussi en tapant ses noms', () => {
+    const extended = scopeNetwork(realNetwork, 'etendu');
+    for (const { id } of extended.lines) {
+      const line = extended.line(id)!;
+      let game = createLineGame(extended, id, 0);
+      for (const station of extended.stationsOf(id)) {
+        game = play(game, station.name, 0, extended);
+      }
       expect(game.found, id).toHaveLength(line.stationIds.length);
       expect(isLineGameOver(game)).toBe(true);
     }

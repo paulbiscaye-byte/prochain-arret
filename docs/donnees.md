@@ -109,7 +109,7 @@ interface Station {
 `npm run data:build` exécute `scripts/build-network.ts` (Node, TypeScript) :
 
 1. **Télécharger** les sources dans `data/raw/` (ignoré par git), avec un cache : on ne retélécharge que si on passe `--refresh`.
-2. **Lignes** : filtrer le référentiel selon `config.json` et lire les couleurs.
+2. **Lignes** : filtrer le référentiel selon `config.json` et lire les couleurs. Si le texte de la pastille (`textcolourweb_hexa`) a un contraste inférieur à 4,5 avec le fond (AA, design.md), le script prend le noir ou le blanc, celui qui contraste le mieux, et le signale dans les avertissements du rapport (T5.2 : le blanc officiel est trop pâle sur le RER A et le T6 `#ff1400`, le RER B et le T9 `#3c91dc`, le T14 `#00a092`).
 3. **Stations** :
    - regrouper les lignes de `emplacement-des-gares-idf` par `id_ref_zdc`, pour les modes retenus ;
    - une zone = une station, avec `lineIds` = ses lignes ;

@@ -57,7 +57,11 @@ function useSamples(network: NetworkIndex) {
     const longest = [...net.stations].sort((a, b) => b.name.length - a.name.length)[0];
     const name = (id: string) => net.station(id)?.name ?? id;
     const inner = stationsOf(forked).filter((s) => !forked.terminus.includes(s.id));
-    return { net, lines, forked, hub, longest, name, inner };
+    // « + RER et tram » : toutes les lignes, pour les pastilles et les plans (T5.2).
+    const extended = scopeNetwork(network.network, 'etendu');
+    const allLines = extended.lines;
+    const anyName = (id: string) => extended.station(id)?.name ?? id;
+    return { net, lines, allLines, forked, hub, longest, name, anyName, inner };
   }, [network]);
 }
 
@@ -67,7 +71,7 @@ export function DevDemos({ network }: { network: NetworkIndex }) {
   const samples = useSamples(network);
   return (
     <>
-      <PillsDemo lines={samples.lines} />
+      <PillsDemo lines={samples.allLines} />
       <PlateDemo hub={samples.hub} longest={samples.longest} />
       <OptionsDemo samples={samples} />
       <PillGridDemo samples={samples} />
@@ -106,17 +110,12 @@ function PillsDemo({ lines }: { lines: Line[] }) {
         ))}
       </div>
       <Caption>
-        Tailles de 16 à 96 px. Puis les formes du RER et du tram, dessinées ici avec la première
-        ligne du métro, en attendant leurs données (T5.1).
+        Disque pour le métro, carré arrondi pour le RER, pilule pour le tram. Tailles de 16 à 96 px.
       </Caption>
       <div className="dev__row dev__row--baseline">
         {[16, 24, 34, 54, 76, 96].map((size) => (
           <LinePill key={size} {...sample} size={size} />
         ))}
-      </div>
-      <div className="dev__row">
-        <LinePill {...lines[0]} size={34} mode="rer" />
-        <LinePill {...lines[0]} size={30} mode="tram" />
       </div>
     </Section>
   );
@@ -438,7 +437,7 @@ type DiagramMode = 'tout' | 'partie' | 'seche';
  * défilement), ou après « Je sèche ».
  */
 function LineDiagramDemo({ samples }: { samples: Samples }) {
-  const { lines, forked, name } = samples;
+  const { allLines: lines, forked, anyName: name } = samples;
   const [lineId, setLineId] = useState(forked.id);
   const [mode, setMode] = useState<DiagramMode>('partie');
   const [found, setFound] = useState<string[]>([]);

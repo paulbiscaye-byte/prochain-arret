@@ -38,6 +38,7 @@
 │  ├─ gtfs.ts               lecture du GTFS et rattachement des arrêts aux stations (testé)
 │  ├─ order.ts              ordre des stations, terminus, embranchements, boucles (testé)
 │  ├─ aliases.ts            alias des stations : parties de noms composés et alias.json (testé)
+│  ├─ colors.ts             texte des pastilles : noir ou blanc si celui d'IDFM contraste trop peu (testé)
 │  ├─ report.ts             écrit data/rapport.md
 │  ├─ check-budgets.ts      budgets de poids (voir Budgets), lancé à la fin de npm run build
 │  └─ check-network.ts      vérifications de donnees.md, aussi lancées par data:build et les tests
@@ -53,7 +54,7 @@
 │  │  ├─ match.ts             reconnaissance tolérante d'une saisie parmi des candidats
 │  │  ├─ rng.ts               aléatoire reproductible (mulberry32 avec une graine)
 │  │  ├─ geo.ts               distance à vol d'oiseau entre deux stations (Q6)
-│  │  ├─ lineLayout.ts        mise en page d'un plan de ligne : tronc, fourche, boucle
+│  │  ├─ lineLayout.ts        mise en page d'un plan de ligne : tronc, fourche, boucle, arborescence (RER)
 │  │  ├─ daily.ts             défi du jour : graine tirée de la date, « 14 décembre »
 │  │  ├─ lineGame.ts          La ligne : entrées, fin, record par ligne (trouvées puis temps)
 │  │  ├─ questions/
@@ -85,8 +86,7 @@
 │  ├─ screens/                Home, LaunchSheet, QuizScreen (et quizStates : états des
 │  │                          propositions, bouton « Valider »), LineGameScreen, ResultsScreen,
 │  │                          SettingsScreen, AboutScreen, DevComponents, DailyPlate (plaque du Défi du jour) ; gameInfo (nom,
-│  │                          description, niveau et dessin de chaque jeu) ; extendedScope
-│  │                          (« + RER et tram » grisé jusqu'à T5.2)
+│  │                          description, niveau et dessin de chaque jeu)
 │  ├─ env.d.ts                versions posées au build (__APP_VERSION__, __APP_BUILD__)
 │  └─ styles/                 tokens.css, base.css, fonts.css, contrast.test.ts (contrastes)
 ├─ playwright.config.ts       tests de bout en bout : site construit, écran de 360 × 740

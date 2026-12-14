@@ -14,14 +14,18 @@ interface ProgressMapProps {
   rows: ProgressMapRow[];
   mastered: number;
   total: number;
+  /** Colonnes au plus : au-delà, une ligne passe sur plusieurs rangées. */
+  maxColumns?: number;
 }
 
 /**
  * Carte de progression (docs/design.md, ProgressMap) : une rangée par ligne, un point par
- * station, coloré si la station est maîtrisée. Autant de colonnes que la plus longue ligne.
+ * station, coloré si la station est maîtrisée. Autant de colonnes que la plus longue ligne,
+ * `maxColumns` au plus (la plus longue ligne du métro) : une ligne plus longue (RER C, D) passe
+ * sur plusieurs rangées.
  */
-export function ProgressMap({ rows, mastered, total }: ProgressMapProps) {
-  const columns = Math.max(1, ...rows.map((r) => r.dots.length));
+export function ProgressMap({ rows, mastered, total, maxColumns = Infinity }: ProgressMapProps) {
+  const columns = Math.min(maxColumns, Math.max(1, ...rows.map((r) => r.dots.length)));
   return (
     <div
       className="progress-map"

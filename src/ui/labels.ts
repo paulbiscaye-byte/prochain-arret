@@ -12,6 +12,14 @@ export function lineName(label: string, mode: Mode = 'metro'): string {
   return `Ligne ${label}`;
 }
 
+/**
+ * La ligne dans le nom d'un jeu : « La ligne 7 », « La ligne RER A », « Focus ligne T3a ». Le
+ * numéro du RER seul (« A ») ne dirait pas que c'est le RER ; celui du tram commence par T.
+ */
+export function lineTag(label: string, mode: Mode = 'metro'): string {
+  return mode === 'rer' ? `RER ${label}` : label;
+}
+
 /** « 0 pt », « 1,5 pt », « 2,5 pts ». */
 export function pointsLabel(points: number): string {
   return `${formatPoints(points)}${NBSP}${points >= 2 ? 'pts' : 'pt'}`;

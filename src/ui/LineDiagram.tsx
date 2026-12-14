@@ -6,7 +6,12 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { layoutStations, lineLayout, type LayoutBlock } from '../domain/lineLayout';
+import {
+  layoutStations,
+  lineLayout,
+  type LayoutBlock,
+  type TreeBranch,
+} from '../domain/lineLayout';
 import type { Line } from '../domain/network';
 import { NBSP } from '../domain/questions/wording';
 import { lineName } from './labels';
@@ -38,10 +43,19 @@ function gapWidth(name: string): string {
   return `${Math.round(55 + 30 * t)}%`;
 }
 
+/** Où s'arrête le trait d'une station : au centre en haut, au centre en bas, ou nulle part. */
+type TraitEnd = 'top' | 'bottom' | 'none';
+
+/** Position d'une station dans la boîte qui défile (les branches du RER sont imbriquées). */
+function topIn(box: HTMLElement, el: HTMLElement): number {
+  return el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+}
+
 /**
  * Plan de ligne vertical (docs/design.md, Plan de ligne) : tronc commun, fourche, boucle à
- * sens unique, cases vides, surbrillance, défilement automatique et rappel des stations
- * cachées plus haut. Le plan défile dans sa propre boîte : son parent lui donne sa hauteur.
+ * sens unique, arborescence du RER, cases vides, surbrillance, défilement automatique et
+ * rappel des stations cachées plus haut. Le plan défile dans sa propre boîte : son parent lui
+ * donne sa hauteur.
  */
 export function LineDiagram({ line, stationName, stateOf, highlight, scrollTo }: LineDiagramProps) {
   const box = useRef<HTMLDivElement>(null);
@@ -62,7 +76,7 @@ export function LineDiagram({ line, stationName, stateOf, highlight, scrollTo }:
     let count = 0;
     let found = 0;
     for (const [id, li] of stops.current) {
-      if (li.offsetTop + li.offsetHeight <= top + 24) {
+      if (topIn(el, li) + li.offsetHeight <= top + 24) {
         count++;
         if (stateOf(id) === 'found') found++;
       }
@@ -80,7 +94,7 @@ export function LineDiagram({ line, stationName, stateOf, highlight, scrollTo }:
     if (!el || !li) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     el.scrollTo({
-      top: li.offsetTop - el.clientHeight / 2 + li.offsetHeight / 2,
+      top: topIn(el, li) - el.clientHeight / 2 + li.offsetHeight / 2,
       behavior: reduce ? 'auto' : 'smooth',
     });
   });
@@ -101,14 +115,15 @@ export function LineDiagram({ line, stationName, stateOf, highlight, scrollTo }:
     if (scrollKey !== undefined && scrollId !== undefined) scrollToStop(scrollId);
   }, [scrollKey, scrollId]);
 
-  const stop = (id: string, terminusAt: 'top' | 'bottom') => {
+  const stop = (id: string, end: TraitEnd) => {
     const state = stateOf(id);
     const name = stationName(id);
     const terminus = line.terminus.includes(id);
     const glowing = glow?.id === id;
     const classes = [
       'line-diagram__stop',
-      terminus ? `line-diagram__stop--terminus-${terminusAt}` : '',
+      terminus ? 'line-diagram__stop--terminus' : '',
+      end !== 'none' ? `line-diagram__stop--end-${end}` : '',
       state === 'missed' ? 'line-diagram__stop--missed' : '',
       glowing ? 'is-new' : '',
     ].filter(Boolean);
@@ -143,7 +158,62 @@ export function LineDiagram({ line, stationName, stateOf, highlight, scrollTo }:
   /** Une liste de stations. `joinedTop` : la liste part d'un terminus en haut (branche qui rejoint). */
   const list = (ids: string[], joinedTop = false): ReactNode => (
     <ol className="line-diagram__list">
-      {ids.map((id, i) => stop(id, (i === 0 && joinedTop) || id === first ? 'top' : 'bottom'))}
+      {ids.map((id, i) =>
+        stop(
+          id,
+          !line.terminus.includes(id)
+            ? 'none'
+            : (i === 0 && joinedTop) || id === first
+              ? 'top'
+              : 'bottom',
+        ),
+      )}
+    </ol>
+  );
+
+  /**
+   * Une branche de l'arborescence (RER) : ses stations, et sous chacune les branches qui en
+   * partent, en retrait. Le trait ne s'arrête qu'en haut de la racine et au bout de chaque branche.
+   */
+  const tree = (branch: TreeBranch, isRoot: boolean): ReactNode => (
+    <ol className="line-diagram__list">
+      {branch.ids.flatMap((id, i) => {
+        const last = i === branch.ids.length - 1;
+        const children = branch.children.filter((c) => c.from === id);
+        const end: TraitEnd =
+          isRoot && i === 0 ? 'top' : last && children.length === 0 ? 'bottom' : 'none';
+        return [
+          stop(id, end),
+          ...children.map((c, k) => (
+            <li
+              key={`${id}>${c.branch.ids[0]}`}
+              className={[
+                'line-diagram__branch',
+                k > 0 ? 'is-sibling' : '',
+                last && k === children.length - 1 ? 'is-last' : '',
+              ].join(' ')}
+            >
+              {/* Deuxième branche depuis la même gare : on le rappelle, sinon elle semble
+                  prolonger la branche d'au-dessus (RER D à Corbeil-Essonnes). */}
+              {k > 0 && (
+                <p className="line-diagram__from">
+                  depuis {stateOf(id) === 'hidden' ? 'la même gare' : stationName(id)}
+                </p>
+              )}
+              <span className="line-diagram__elbow" aria-hidden="true" />
+              {tree(c.branch, false)}
+              {c.branch.rejoins && (
+                <p className="line-diagram__rejoins">
+                  ↳ rejoint{' '}
+                  {stateOf(c.branch.rejoins) === 'hidden'
+                    ? 'la ligne plus loin'
+                    : stationName(c.branch.rejoins)}
+                </p>
+              )}
+            </li>
+          )),
+        ];
+      })}
     </ol>
   );
 
@@ -163,6 +233,8 @@ export function LineDiagram({ line, stationName, stateOf, highlight, scrollTo }:
     switch (b.kind) {
       case 'stations':
         return <div key={i}>{list(b.ids)}</div>;
+      case 'tree':
+        return <div key={i}>{tree(b.root, true)}</div>;
       case 'fork':
         return (
           <div key={i}>
@@ -171,7 +243,7 @@ export function LineDiagram({ line, stationName, stateOf, highlight, scrollTo }:
               className="line-diagram__columns"
               style={{ '--branches': b.branches.length } as CSSProperties}
             >
-              {/* Sans tronc commun (RER, T5.2), chaque colonne part d'un terminus en haut. */}
+              {/* Sans tronc commun, chaque colonne part d'un terminus en haut. */}
               {b.branches.map((ids, k) => (
                 <div key={k}>{list(ids, i === 0)}</div>
               ))}

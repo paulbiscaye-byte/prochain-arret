@@ -31,7 +31,7 @@ import { AnswerSlots } from '../ui/AnswerSlots';
 import { announce } from '../ui/announce';
 import { AttemptNotice } from '../ui/AttemptNotice';
 import { FeedbackPanel } from '../ui/FeedbackPanel';
-import { feedbackTitle } from '../ui/labels';
+import { feedbackTitle, lineTag } from '../ui/labels';
 import { LinePill } from '../ui/LinePill';
 import { OptionButton } from '../ui/OptionButton';
 import { PillGrid } from '../ui/PillGrid';
@@ -73,7 +73,7 @@ function lineObjName(
   line: string | undefined,
 ): string {
   const l = config.perLine && line ? net.line(line) : undefined;
-  return l ? `${name} ${l.label}` : name;
+  return l ? `${name} ${lineTag(l.label, l.mode)}` : name;
 }
 
 /** Graine d'une partie : au hasard, une nouvelle à chaque partie. */
@@ -189,7 +189,7 @@ export function QuizScreen() {
         extra={
           lineObj
             ? {
-                label: `Jouer La ligne ${lineObj.label}`,
+                label: `Jouer La ligne ${lineTag(lineObj.label, lineObj.mode)}`,
                 onClick: () => {
                   setGameLine(LINE_GAME_ID, lineObj.id);
                   void navigate(`/ligne/${lineObj.id}`, { replace: true });

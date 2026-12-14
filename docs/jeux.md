@@ -250,7 +250,7 @@ Chaque type est un générateur qui reçoit le réseau (filtré sur le périmèt
 - **Remplacements** : une Q7 impossible devient une Q5 ; en Saisie, Q6 n'existe pas et devient aussi une Q5 (la plus grosse part du jeu), et Q8 n'existe pas, donc la dernière part est toujours une Q4. S'il n'y a plus rien, un autre type du jeu.
 - **Q5 en double** : « après Crimée » vers l'un ou l'autre terminus d'une fourche est la même question, posée une seule fois.
 - **Feuille de lancement** : « Ma ligne » (la dernière ligne jouée) seule en haut, déjà choisie, puis « Autres lignes » dans l'ordre du réseau. Sans « Ma ligne », aucune ligne n'est choisie et le bouton dit « Choisis une ligne ». La ligne devient « Ma ligne » au toucher de « Jouer ». Le record affiché est celui de la ligne choisie.
-- **Fin** : en plus de l'écran de fin habituel, « Tu maîtrises {k} des {n} stations de la {L} » et un bouton « Jouer La ligne {L} » (sous « Partager »), qui lance La ligne sur la même ligne et en fait sa « Ma ligne ». Le nom du jeu porte le numéro de la ligne (« Focus ligne 7 »), sur l'écran de fin et dans le texte partagé.
+- **Fin** : en plus de l'écran de fin habituel, « Tu maîtrises {k} des {n} stations de la {L} » et un bouton « Jouer La ligne {L} » (sous « Partager »), qui lance La ligne sur la même ligne et en fait sa « Ma ligne ». Le nom du jeu porte le numéro de la ligne (« Focus ligne 7 », « Focus ligne RER A », « Focus ligne T3a » : le RER est nommé, car « A » seul ne le dit pas ; de même « La ligne RER A »), sur l'écran de fin et dans le texte partagé.
 
 ### 4. Quiz express (phase 4)
 

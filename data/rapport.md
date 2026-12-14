@@ -305,4 +305,9 @@ Généré par `npm run data:build` : ne pas modifier à la main.
 
 - Ligne 18 : « prochainement active », pas encore incluse.
 - Ligne 15 : « prochainement active », pas encore incluse.
+- RER A : texte de la pastille #ffffff trop pâle sur #ff1400 (contraste 3,9), remplacé par #000000 (5,4).
+- RER B : texte de la pastille #ffffff trop pâle sur #3c91dc (contraste 3,3), remplacé par #000000 (6,3).
+- Tram T6 : texte de la pastille #ffffff trop pâle sur #ff1400 (contraste 3,9), remplacé par #000000 (5,4).
+- Tram T14 : texte de la pastille #ffffff trop pâle sur #00a092 (contraste 3,3), remplacé par #000000 (6,4).
+- Tram T9 : texte de la pastille #ffffff trop pâle sur #3c91dc (contraste 3,3), remplacé par #000000 (6,3).
 - Ligne E : 4 trajet(s) écarté(s), arrêts hors de la ligne : Vaires – Torcy.

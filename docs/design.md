@@ -62,11 +62,13 @@ Dans l'appli, les couleurs viennent **toujours** de `network.json`, jamais du co
 | 7bis | `#82dc73` | noir | | | | |
 
 RER :
-- A `#ff1400` (blanc) · B `#3c91dc` (blanc) · C `#ffbe00` (noir) · D `#00643c` (blanc) · E `#a0006e` (blanc).
+- A `#ff1400` (noir) · B `#3c91dc` (noir) · C `#ffbe00` (noir) · D `#00643c` (blanc) · E `#a0006e` (blanc).
 
 Tram :
 - T1 `#0055c8` · T2 `#a0006e` · T3a `#ff5a00` · T3b `#00643c` · T4 `#dc9600` · T5 `#640082` · T6 `#ff1400` · T7 `#6e491e`
 - T8 `#6e6e00` · T9 `#3c91dc` · T10 `#6e6e00` · T11 `#ff5a00` · T12 `#a50034` · T13 `#8d653d` · T14 `#00a092`
+
+Le texte des pastilles vient des données IDFM, sauf s'il contraste moins de 4,5 avec le fond : le script de données prend alors le noir (RER A et B, T6, T9 et T14 : IDFM les écrit en blanc). Voir donnees.md, étape 2.
 
 **Attention** : plusieurs lignes partagent une couleur (3bis et 13, 6 et 7bis, RER C et métro 1…). La couleur ne suffit jamais : le numéro est **toujours** écrit.
 
@@ -103,15 +105,15 @@ Rien en dessous de 13 px, sauf le « bis » des pastilles, qui fait partie du sy
 
 | Composant | Règles |
 |---|---|
-| **LinePill** (pastille) | Disque pour le métro, carré à coins arrondis (24 %) pour le RER, pilule pour le tram. Tailles de 16 à 96 px. Texte à 52 % de la taille. « bis » en exposant à 55 %. `aria-label="Ligne 7"`. |
+| **LinePill** (pastille) | Disque pour le métro, carré à coins arrondis (24 %) pour le RER, pilule pour le tram (au moins 1,3 fois plus large que haute). Tailles de 16 à 96 px. Texte à 52 % de la taille. « bis » en exposant à 55 %. `aria-label="Ligne 7"`. |
 | **StationPlate** (plaque) | Fond `--plate` dégradé, filet blanc de 2,5 px à 7 px du bord (`outline` + `outline-offset` négatif), lettres blanches Semi Condensed 500. Pleine largeur dans un écran de question. Noms longs sur 2 lignes, jamais tronqués. |
 | **OptionButton** | États : repos (contour `--edge`), sélectionné (fond `--sel`, ✓), juste, faux, oublié, désactivé. Le texte peut passer sur 2 lignes. |
-| **PillGrid** | Grille de 4 colonnes. Pastille choisie avant validation : anneau plein `--sel` et pastille ✓ `--sel`. États après validation : trouvée (couleur pleine, pastille verte ✓), oubliée (pointillés `--ko`, pastille « ! »), en trop (opacité 40 %, pastille ✕), hors sujet (opacité 20 %, désaturée). Feuille de lancement de La ligne : le record de la ligne sous la pastille (« 21/38 »), en Semi Condensed 600 de 13 px `--muted`. |
+| **PillGrid** | Grille de 4 colonnes. En mode « + RER et tram », une section par mode (Métro, RER, Tram), chacune sous un titre en Barlow 600 de 13 px `--muted`, 16 px entre sections. Pastille choisie avant validation : anneau plein `--sel` et pastille ✓ `--sel`. États après validation : trouvée (couleur pleine, pastille verte ✓), oubliée (pointillés `--ko`, pastille « ! »), en trop (opacité 40 %, pastille ✕), hors sujet (opacité 20 %, désaturée). Feuille de lancement de La ligne : le record de la ligne sous la pastille (« 21/38 »), en Semi Condensed 600 de 13 px `--muted`. |
 | **AnswerSlots** (mode Saisie) | Une case par réponse attendue : pointillés et libellé gris « Terminus 2 » tant qu'elle est vide, contour et fond verts avec ✓ une fois trouvée. |
 | **TextAnswerField** | Champ de 48 px, contour `--sel` de 2 px. `autocapitalize="none"`, `autocorrect="off"`, `spellcheck="false"`, `autocomplete="off"`, `enterkeyhint="go"`. Toujours visible au-dessus du clavier (voir plus bas). |
 | **AttemptNotice** | Bandeau `--ko` à 10 % : raison de l'erreur, nombre d'erreurs, lien « Passer ». |
 | **LineDiagram** (plan de ligne) | Voir ci-dessous. |
-| **ProgressMap** | Une rangée par ligne de 38 colonnes de points (le maximum actuel) et 3 px entre rangées. Point coloré si la station est maîtrisée, `--edge` sinon. |
+| **ProgressMap** | Une rangée par ligne de 38 colonnes de points (le maximum du métro) et 3 px entre rangées ; une ligne plus longue (RER) passe sur plusieurs rangées de 38. Point coloré si la station est maîtrisée, `--edge` sinon. |
 | **QuizBar** | ✕ pour quitter, 10 segments (vert juste, rouge faux, moitié vert moitié rouge presque, encre pour la question en cours, `--edge` à venir), points. Pour Quiz express, une barre de temps de 6 px qui se vide à la place des segments, et les secondes restantes (« 42 s », `--muted`) avant les points. |
 | **FeedbackPanel** | Fond `--surface` collé en bas, titre (« Juste ! », « Presque : 4 sur 5 », « Raté »), phrase d'explication, bouton « Question suivante ». |
 | **GameCard** | Tuile d'icône de 44 px (petit dessin aux couleurs des lignes), nom, une ligne de description, étiquette de niveau. |
@@ -127,7 +129,8 @@ Rien en dessous de 13 px, sauf le « bis » des pastilles, qui fait partie du sy
 - **Station qui vient d'être trouvée** : fond de la couleur de la ligne à 24 % pendant 1,5 s. À droite, « tapé « … » ✓ » si l'entrée a été corrigée.
 - **Embranchement** : le trait part à angle droit avec un coin arrondi de 14 px, puis deux colonnes de même largeur.
 - **Boucle (7bis, 10)** : les stations à sens unique sont sur une petite boucle à droite du trait, avec une flèche de sens. Dessin (T4.3) : le trait se sépare comme pour une fourche ; à gauche, sur le trait, le côté décrit par `paths` ; à droite, l'autre côté (`oneWay`), dans l'ordre de l'écran ; une flèche ↓ ou ↑ en haut de chaque colonne, lue « Sens unique vers … » ; puis les deux colonnes se rejoignent, avec le même coin arrondi, à l'envers.
-- **Mise en page** : calculée par `src/domain/lineLayout.ts` (testée) : tronc commun puis fourche, branches qui se rejoignent, ou boucle. Le plan défile dans sa propre boîte ; la ligne « ↑ … plus haut » est posée par-dessus, en haut, et n'apparaît que si des stations sont cachées au-dessus.
+- **Arborescence (RER A à D, T5.2)** : plus de deux branches, ou des chemins qui se séparent puis se retrouvent, ne tiennent pas en colonnes sur 360 px. Le plan suit alors le plus long chemin de haut en bas ; chaque autre branche est dessinée **en retrait de 24 px, juste sous sa gare d'embranchement**, reliée au trait par le même coude arrondi de 14 px, et le trait principal continue à gauche. Une branche qui retrouve la ligne (RER D par Évry, ou vers Melun) finit par « ↳ rejoint Corbeil-Essonnes » en `--muted` 13 px (« ↳ rejoint la ligne plus loin » tant que cette gare n'est pas trouvée, dans La ligne). Au RER, un terminus peut être une gare de passage (Juvisy, Gare de Lyon) : son cercle est celui d'un terminus, mais le trait continue.
+- **Mise en page** : calculée par `src/domain/lineLayout.ts` (testée) : tronc commun puis fourche, branches qui se rejoignent, boucle, ou arborescence. Le plan défile dans sa propre boîte ; la ligne « ↑ … plus haut » est posée par-dessus, en haut, et n'apparaît que si des stations sont cachées au-dessus.
 - **Hors écran** : une ligne en pointillés « ↑ 24 stations plus haut, 14 trouvées ». Le plan défile pour montrer la dernière station trouvée.
 
 ### Champ de saisie et clavier
@@ -173,7 +176,7 @@ Les écrans « à dessiner » suivent les mêmes composants. Pas besoin de nouve
 
 ## Accessibilité
 
-- Contraste AA minimum pour tout texte. Sur les pastilles, la couleur du texte vient des données IDFM. `src/styles/contrast.test.ts` vérifie les paires texte-fond listées dans le test (à compléter à chaque nouvelle paire), en Jour et en Nuit, et les pastilles de `network.json` ; un signe seul (le ✓ vert d'une proposition trouvée) doit atteindre 3:1.
+- Contraste AA minimum pour tout texte. Sur les pastilles, la couleur du texte vient des données IDFM (remplacée par le noir ou le blanc si elle contraste moins de 4,5, voir plus haut). `src/styles/contrast.test.ts` vérifie les paires texte-fond listées dans le test (à compléter à chaque nouvelle paire), en Jour et en Nuit, et les pastilles de `network.json` ; un signe seul (le ✓ vert d'une proposition trouvée) doit atteindre 3:1.
 - Le numéro de ligne est toujours écrit, et les états ne reposent jamais sur la couleur seule (✓, ✕, !, pointillés).
 - Annonces pour lecteur d'écran : le panneau d'explication et les retours de saisie sont lus par une région `aria-live="polite"` unique, présente dès le démarrage (`Announcer`), car une région créée déjà remplie n'est presque jamais lue.
 - L'appli reste utilisable avec la taille de texte du système agrandie (unités en `rem` pour le texte).

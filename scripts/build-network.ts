@@ -12,6 +12,7 @@ import { findStation, readTable, type Stop } from './gtfs.ts';
 import { normalizeName, slugify } from './names.ts';
 import { buildReport } from './report.ts';
 import { orderLine } from './order.ts';
+import { pillTextColor } from './colors.ts';
 
 const API = 'https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets';
 const GTFS = 'offre-horaires-tc-gtfs-idfm';
@@ -145,7 +146,12 @@ function buildLines(records: ReferentialLine[], config: Config, warnings: string
         scope,
         label,
         color: hexColor(record.colourweb_hexa, label),
-        textColor: hexColor(record.textcolourweb_hexa, label),
+        textColor: pillTextColor(
+          hexColor(record.colourweb_hexa, label),
+          hexColor(record.textcolourweb_hexa, label),
+          mode === 'rer' ? `RER ${label}` : mode === 'tram' ? `Tram ${label}` : `Ligne ${label}`,
+          warnings,
+        ),
         idfmId: record.id_line,
         stationIds: [],
         terminus: [],

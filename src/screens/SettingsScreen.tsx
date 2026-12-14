@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'r
 import { NBSP } from '../domain/questions/wording';
 import { Link } from 'react-router';
 import type { Progress } from '../domain/session';
-import { canChooseExtended } from './extendedScope';
+import { hasExtendedLines } from '../domain/scope';
 import { parisDay } from '../domain/streak';
 import { useNetwork } from '../state/network';
 import { exportProgress, importProgress } from '../state/persisted';
@@ -17,7 +17,7 @@ import './SettingsScreen.css';
 export function SettingsScreen() {
   const settings = useSettings();
   const network = useNetwork();
-  const extended = network.status === 'ready' && canChooseExtended(network.network.network);
+  const extended = network.status === 'ready' && hasExtendedLines(network.network.network);
 
   return (
     <main className="page">

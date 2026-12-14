@@ -106,10 +106,11 @@ describe('contrastes des jetons', () => {
 
 describe('contrastes des pastilles', () => {
   // La couleur du texte vient des données IDFM : ce test prévient si une ligne passe sous AA.
-  // Pastilles du RER et du tram : revues en T5.2 (docs/roadmap.md).
-  it.each(
-    realNetwork.lines.filter((l) => l.mode === 'metro').map((l) => [l.label, l.color, l.textColor]),
-  )('ligne %s : texte sur fond ≥ 4,5', (_label, bg, text) => {
-    expect(contrast(hex(text), hex(bg))).toBeGreaterThanOrEqual(4.5);
-  });
+  // Le script de données remplace un texte IDFM trop pâle (docs/donnees.md, étape 2).
+  it.each(realNetwork.lines.map((l) => [l.label, l.color, l.textColor]))(
+    'ligne %s : texte sur fond ≥ 4,5',
+    (_label, bg, text) => {
+      expect(contrast(hex(text), hex(bg))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });
