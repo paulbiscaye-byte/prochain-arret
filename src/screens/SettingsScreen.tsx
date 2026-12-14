@@ -11,9 +11,13 @@ import { setScope, setTheme, setVibrations, useSettings } from '../state/setting
 import { announce } from '../ui/announce';
 import { PageHeader } from '../ui/PageHeader';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { LeagueSettings } from './LeagueSettings';
 import './SettingsScreen.css';
 
-/** Réglages (docs/jeux.md, Écrans et navigation) : réseau, thème, vibrations, progression. */
+/**
+ * Réglages (docs/jeux.md, Écrans et navigation) : réseau, thème, vibrations, classement entre
+ * amis, progression.
+ */
 export function SettingsScreen() {
   const settings = useSettings();
   const network = useNetwork();
@@ -68,6 +72,8 @@ export function SettingsScreen() {
           Une petite vibration à chaque réponse, sur Android seulement.
         </p>
       </Setting>
+
+      <LeagueSettings />
 
       <ProgressSettings />
 

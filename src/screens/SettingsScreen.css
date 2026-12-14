@@ -158,3 +158,71 @@
   color: inherit;
   text-underline-offset: 3px;
 }
+
+/* Classement entre amis (LeagueSettings). */
+.league__label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.league__input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  caret-color: var(--ink);
+  /* 18 px : au-dessus de 16 px, iOS ne zoome pas sur le champ. */
+  font: 500 1.125rem/1 var(--font-text);
+}
+
+.league__input:focus-visible {
+  border-color: var(--sel);
+  outline: 3px solid color-mix(in srgb, var(--sel) 35%, transparent);
+  outline-offset: 1px;
+}
+
+.league__input--code {
+  font: 700 1.25rem/1 var(--font-sign);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.league__join {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.league__join-row {
+  display: flex;
+  gap: 8px;
+}
+
+.league__submit {
+  flex: none;
+  text-align: center;
+}
+
+.league__code {
+  margin: 0;
+  font: 700 2.25rem/1.1 var(--font-sign);
+  letter-spacing: 0.14em;
+}
+
+.league__cancel {
+  text-align: center;
+}
+
+.page__heading:focus {
+  outline: none;
+}
+
+.page__heading:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: 2px;
+}

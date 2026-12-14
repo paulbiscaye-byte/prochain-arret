@@ -19,6 +19,7 @@ data/raw/
 # Secrets et réglages locaux
 .env
 .env.*
+!.env.example
 .claude/settings.local.json
 
 # Playwright (résultats des tests de bout en bout)

@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { RouterProvider } from 'react-router/dom';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { router } from './routes';
+import { startScoreSync } from './state/league';
 import { useSettings } from './state/settings';
 import { Announcer } from './ui/Announcer';
 import { useAppliedTheme } from './ui/applyTheme';
@@ -9,6 +10,8 @@ import { UpdateBanner } from './ui/UpdateBanner';
 
 export function App() {
   useAppliedTheme(useSettings().theme);
+  // Classement entre amis : les scores en attente partent dès que possible.
+  useEffect(() => startScoreSync(), []);
   return (
     <>
       <RouterProvider router={router} />

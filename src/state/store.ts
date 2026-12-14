@@ -19,11 +19,11 @@ export type AppStore = StoreApi<Persisted>;
 /** Crée le magasin. `storage` est injecté pour les tests ; l'appli utilise `localStorage`. */
 export function createAppStore(storage: () => StateStorage): AppStore {
   return createStore<Persisted>()(
-    persist(() => ({ settings: defaultSettings(), progress: defaultProgress() }), {
+    persist((): Persisted => ({ settings: defaultSettings(), progress: defaultProgress() }), {
       name: STORAGE_KEY,
       version: PERSIST_VERSION,
       storage: createJSONStorage(storage),
-      partialize: (s) => ({ settings: s.settings, progress: s.progress }),
+      partialize: (s) => ({ settings: s.settings, progress: s.progress, league: s.league }),
       migrate: (raw, version) => migratePersisted(raw, version),
       // Toujours remis en ordre, même à la bonne version : le fichier peut avoir été abîmé.
       merge: (raw, current) => ({ ...current, ...cleanPersisted(raw) }),

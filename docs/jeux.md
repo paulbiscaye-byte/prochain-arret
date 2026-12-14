@@ -362,7 +362,7 @@ Accueil ──► Feuille de lancement (réglages du jeu, ligne si besoin) ─�
 | Partie de quiz | Barre de progression (10 segments), ✕, points, question, réponses, panneau d'explication. | Maquettes 2, 2 bis et 3 |
 | La ligne | Voir ci-dessus. | Maquette 4 |
 | Fin de partie | Voir [Fin de partie](#fin-de-partie). | À dessiner en phase 3 |
-| Réglages et À propos | Réseau, thème (Jour par défaut, Nuit, Automatique), vibrations, réinitialiser la progression (avec confirmation), crédits et licences, version de l'appli et des données. | À dessiner en phase 3 |
+| Réglages et À propos | Réseau, thème (Jour par défaut, Nuit, Automatique), vibrations, classement entre amis (pseudo et groupe, phase 6), réinitialiser la progression (avec confirmation), crédits et licences, version de l'appli et des données. | À dessiner en phase 3 |
 
 L'adresse de chaque écran est stable (par exemple `/jeu/terminus`, `/ligne/M7`, `/reglages`, `/a-propos`), pour que le bouton retour du téléphone marche comme on l'attend.
 

@@ -24,6 +24,7 @@ import { displayedStreak, parisDay } from '../domain/streak';
 import { games, isQuizGame, LINE_GAME_ID } from '../games';
 import { dailySession } from '../games/defiDuJour';
 import { useNetwork } from '../state/network';
+import { queueFinishedGame } from '../state/league';
 import { saveDailyAnswers, saveFinishedGame } from '../state/progress';
 import { appStore } from '../state/store';
 import { setGameLine, useSettings } from '../state/settings';
@@ -211,9 +212,20 @@ export function QuizScreen() {
       line={line}
       day={day}
       resume={resumed ?? undefined}
-      onFinish={(session) => {
+      onFinish={(session, durationMs) => {
         // Quiz express sans aucune réponse : rien à enregistrer.
         const newRecord = session.questions.length > 0 ? saveFinishedGame(session) : false;
+        if (session.questions.length > 0) {
+          queueFinishedGame({
+            game: day
+              ? { game: 'defi-du-jour' as const, day }
+              : line
+                ? { game: 'focus-ligne', line, mode, scope: settings.scope }
+                : { game: config.id, mode, scope: settings.scope },
+            score: sessionScore(session),
+            durationMs,
+          });
+        }
         setPhase({ kind: 'results', round: phase.round, session, newRecord });
       }}
       onQuit={goHome}
@@ -231,7 +243,8 @@ interface QuizGameProps {
   day?: string;
   /** Défi du jour commencé : la partie avec les réponses déjà données. */
   resume?: Session;
-  onFinish: (session: Session) => void;
+  /** `durationMs` : temps de la partie, de l'ouverture de l'écran à la fin. */
+  onFinish: (session: Session, durationMs: number) => void;
   onQuit: () => void;
 }
 
@@ -303,7 +316,7 @@ function QuizGame(props: QuizGameProps) {
     if (finishing.current) return;
     finishing.current = true;
     if (blocker.state === 'blocked') blocker.reset?.();
-    onFinish(stopSession(session));
+    onFinish(stopSession(session), Date.now() - startedAt);
   });
   useEffect(() => {
     if (msLeft === 0) timeUp();
@@ -345,7 +358,7 @@ function QuizGame(props: QuizGameProps) {
     if (finishing.current) return;
     if (index + 1 >= total) {
       finishing.current = true;
-      onFinish(session);
+      onFinish(session, Date.now() - startedAt);
       return;
     }
     // Synchrone : le champ de la question suivante existe tout de suite, et le focus donné

@@ -5,6 +5,7 @@
 import type { Scope } from '../domain/network';
 import type { AnswerMode } from '../domain/questions/types';
 import type { BestScore, DailyResult, Progress } from '../domain/session';
+import { cleanLeague, type League } from '../domain/league';
 import { MAX_LEVEL } from '../domain/mastery';
 import { NO_STREAK, type Streak } from '../domain/streak';
 import { gameIds, type GameId } from '../games';
@@ -31,6 +32,11 @@ export interface Settings {
 export interface Persisted {
   settings: Settings;
   progress: Progress;
+  /**
+   * Classement entre amis : pseudo, groupe, identifiant du téléphone, file d'envoi. Absent
+   * tant que le joueur n'y a pas touché. Pas dans le fichier de sauvegarde.
+   */
+  league?: League;
 }
 
 export function defaultSettings(): Settings {
@@ -141,9 +147,15 @@ function cleanProgress(raw: unknown): Progress {
 }
 
 /** Remet en ordre un état relu (format v1) : ce qui est invalide reprend sa valeur par défaut. */
-export function cleanPersisted(raw: unknown): Persisted {
+export function cleanPersisted(raw: unknown, now: number = Date.now()): Persisted {
   const obj = isObj(raw) ? raw : {};
-  return { settings: cleanSettings(obj.settings), progress: cleanProgress(obj.progress) };
+  const persisted: Persisted = {
+    settings: cleanSettings(obj.settings),
+    progress: cleanProgress(obj.progress),
+  };
+  const league = cleanLeague(obj.league, now);
+  if (league) persisted.league = league;
+  return persisted;
 }
 
 /**

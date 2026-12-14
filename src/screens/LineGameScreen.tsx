@@ -15,11 +15,13 @@ import {
   type LineNotice,
 } from '../domain/lineGame';
 import { isMastered } from '../domain/mastery';
+import { LINE_GAME_ID } from '../games';
 import type { Line } from '../domain/network';
 import { NBSP, ofLine } from '../domain/questions/wording';
 import { scopeNetwork, type ScopedNetwork } from '../domain/scope';
 import { displayedStreak, parisDay } from '../domain/streak';
 import { useNetwork } from '../state/network';
+import { queueFinishedGame } from '../state/league';
 import { saveLineGame } from '../state/progress';
 import { useSettings } from '../state/settings';
 import { appStore } from '../state/store';
@@ -100,6 +102,11 @@ export function LineGameScreen() {
       line={line}
       onFinish={(game) => {
         const newRecord = saveLineGame(game);
+        queueFinishedGame({
+          game: { game: LINE_GAME_ID, line: line.id },
+          score: game.found.length,
+          durationMs: elapsedMs(game, game.endedAt ?? game.startedAt),
+        });
         setPhase({ kind: 'results', round: phase.round, game, newRecord });
       }}
       onQuit={goHome}

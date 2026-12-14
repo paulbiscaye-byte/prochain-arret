@@ -184,11 +184,12 @@ interface Persisted {
     played: number;
     daily?: { day: string; keys: string[]; answers: string[][]; score: number; done: boolean }; // défi du jour en cours ou fini
   };
+  league?: { deviceId: string; pseudo: string; groupCode: string; queue: PendingScore[] }; // classement entre amis (phase 6)
 }
 ```
 
 - **La ligne** : son record (`ligne:M7`) garde aussi `timeMs`, le temps de la partie, qui départage deux parties avec autant de stations trouvées. Un `timeMs` invalide est retiré à la relecture.
-- **Format réel** : un seul magasin Zustand (`state/store.ts`), lu par `useSettings` et `useProgress`. Zustand écrit `{ "state": { settings, progress }, "version": 1 }` sous la clé `prochain-arret` : le numéro de version est donc à côté de l'état, pas dans un champ `v`.
+- **Format réel** : un seul magasin Zustand (`state/store.ts`), lu par `useSettings` et `useProgress`. Zustand écrit `{ "state": { settings, progress, league }, "version": 1 }` sous la clé `prochain-arret` : le numéro de version est donc à côté de l'état, pas dans un champ `v`.
 - **Relecture** : ce qui est relu est toujours remis en ordre (`cleanPersisted`) : une valeur invalide reprend sa valeur par défaut, sans erreur.
 - **Migrations** : une fonction par version (`migrate1to2`…). Les identifiants inconnus (station disparue) sont ignorés sans erreur.
 - **Écriture** : les réglages à chaque changement ; la progression seulement à la fin d'une partie terminée (une partie abandonnée ne compte pas), jamais à chaque frappe. Exception : `progress.daily` est écrit après chaque réponse du Défi du jour, pour qu'on ne puisse pas le recommencer (la maîtrise, la série et le nombre de parties ne changent qu'à la fin).
@@ -233,21 +234,30 @@ interface Persisted {
    - chaque autre branche reçoit sa propre adresse d'aperçu, pratique pour tester sur téléphone avant de fusionner.
 6. **Pas de secret** dans le dépôt : les futures clés Supabase (phase 6) iront dans les variables d'environnement Vercel. Seule la clé publique `anon` est exposée dans l'appli.
 
-## Classement entre amis (phase 6, pour mémoire)
+## Classement entre amis (phase 6)
 
-- Table Supabase :
+Le schéma complet est dans `supabase/schema.sql` : on le colle une fois dans l'éditeur SQL du projet Supabase.
+
+- Tables Supabase :
+  - `groups` : `code` (6 caractères parmi `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, sans I, L, O, 0 ni 1 qu'on confond), `created_at` ;
   - `scores` : `id`, `group_code`, `pseudo`, `device_id`, `game`, `variant`, `score`, `duration_ms`, `created_at` ;
-  - `variant` vaut par exemple `M7` ou `saisie`.
+  - `id` est un UUID tiré par le téléphone : un score renvoyé deux fois (réponse perdue en route) n'est enregistré qu'une fois ;
+  - `created_at` est l'heure de la partie, donnée par le téléphone (un score envoyé plus tard, après une partie hors ligne, garde son heure) ;
+  - `variant` (`src/domain/league.ts`) : `choix` ou `saisie` pour Terminus, Correspondances et Quiz express, suivi de `-etendu` en « + RER et tram » (`saisie-etendu`) ; `M7-choix` pour Focus ligne (`M7-choix-etendu` en « + RER et tram ») ; `M7` pour La ligne ; le jour (`2026-12-14`) pour le Défi du jour.
 - **Sécurité au niveau des lignes (RLS)** :
-  - insertion anonyme autorisée si `group_code` existe dans `groups` ;
-  - lecture filtrée par `group_code` ;
+  - insertion anonyme dans `scores` autorisée si `group_code` existe dans `groups` ;
+  - aucune lecture directe des tables : un groupe se crée par la fonction `create_group()`, qui tire un code libre ; on vérifie un code par `group_exists(code)` ; on lit les scores d'un groupe par `group_scores(code)`, qui exige le code et ne rend pas le `device_id`, seulement son empreinte SHA-256 (`player`, pour reconnaître « Toi » sans permettre d'envoyer des scores au nom d'un autre) (une lecture « filtrée par `group_code` » par une simple règle RLS laisserait lire tous les groupes) ;
   - aucune modification, aucune suppression.
-- **Côté joueur** :
-  - un pseudo, sans mot de passe ;
+- **Côté joueur** (Réglages, section « Classement entre amis ») :
+  - un pseudo, sans mot de passe, de 1 à 20 caractères ;
   - un `device_id` aléatoire stocké sur le téléphone ;
-  - un **code de groupe** à partager dans la conversation WhatsApp des amis.
-- **Hors ligne** : les scores attendent dans une file et partent dès que le réseau revient.
-- **Triche** : on n'en fait pas un sujet, c'est entre amis. On limite seulement les valeurs (score entre 0 et 10, durée positive).
+  - un **code de groupe** à partager dans la conversation WhatsApp des amis : « Créer un groupe » en tire un, « Rejoindre un groupe » en demande un ;
+  - le pseudo, le groupe, le `device_id` et la file d'envoi sont dans `league` de l'état persistant (pas dans le fichier de sauvegarde : ils restent ceux du téléphone).
+- **Configuration** : `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` (clé publique), dans les variables d'environnement de Vercel et, pour le Mac, dans `.env.local` (non versionné, modèle dans `.env.example`). Sans elles, la section n'apparaît pas et rien n'est envoyé.
+- **Envoi** : par `fetch` sur l'API REST de Supabase (PostgREST), sans la bibliothèque `@supabase/supabase-js` (environ 40 Ko compressés pour trois appels).
+- **Hors ligne** : une partie terminée, quand on est dans un groupe, met son score dans une file (100 au plus, les plus anciens partent d'abord). La file part au lancement de l'appli, après chaque partie, au retour du réseau et au retour de l'appli au premier plan, un score par envoi (un score déjà enregistré répond « conflit » : il est retiré de la file comme envoyé). Un score refusé pour de bon par le serveur (code Postgres d'une contrainte) est retiré de la file ; un score refusé par la règle du groupe (groupe introuvable, heure du téléphone en avance) ou par un autre 400 reste dans la file et on passe au suivant ; une coupure, une panne du serveur ou un envoi de plus de 10 s arrête l'envoi, le reste attend. Un score ajouté pendant un envoi part au tour suivant du même envoi.
+- **Durée** : de l'ouverture de l'écran de partie à la fin ; pour un Défi du jour repris, seulement depuis la reprise.
+- **Triche** : on n'en fait pas un sujet, c'est entre amis. On limite seulement les valeurs : score entre 0 et 1000 (une partie de quiz est sur 10, mais le Quiz express compte les bonnes réponses et La ligne les stations trouvées, jusqu'à plus de 60 sur un RER), durée positive et de moins d'un jour, partie d'il y a moins de 30 jours. Rien ne limite le nombre d'appels anonymes à `create_group` et `group_exists` : risque accepté.
 
 ## Budgets
 
