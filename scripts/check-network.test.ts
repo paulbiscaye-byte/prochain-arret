@@ -141,10 +141,10 @@ describe('checkNetwork repère les erreurs', () => {
   it('une station inconnue dans couloirs.json ou anciens-terminus.json', () => {
     const errors = checkNetwork(copy(), {
       ...overrides,
-      couloirs: [...overrides.couloirs, ['chatelet', 'chatelet-les-halles']],
+      couloirs: [...overrides.couloirs, ['chatelet', 'gare-inventee']],
       anciensTerminus: { ...overrides.anciensTerminus, M99: [] },
     });
-    expect(errors).toContain('couloirs.json cite une station inconnue : chatelet-les-halles');
+    expect(errors).toContain('couloirs.json cite une station inconnue : gare-inventee');
     expect(errors).toContain('anciens-terminus.json cite une ligne inconnue : M99');
   });
 

@@ -171,6 +171,15 @@ function pickName(rows: { name: string; rank: number }[]): string {
   return [...counts].sort((a, b) => b[1] - a[1] || frenchOrder.compare(a[0], b[0]))[0][0];
 }
 
+const MERGE_DISTANCE = 500; // mètres
+
+/** Distance en mètres, suffisante à l'échelle de la région. */
+function distanceMeters(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const degree = 111_320;
+  const x = (b.lon - a.lon) * degree * Math.cos((a.lat * Math.PI) / 180);
+  return Math.hypot(x, (b.lat - a.lat) * degree);
+}
+
 function average(values: number[]): number {
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
   return Math.round(mean * 1e5) / 1e5; // précision d'environ un mètre
@@ -181,6 +190,8 @@ function buildStations(
   records: StationRecord[],
   lines: Line[],
   names: Record<string, string>,
+  homonyms: Record<string, string>,
+  zoneAliases: Map<number, number>,
 ): Station[] {
   const lineByIdfmId = new Map(lines.map((line) => [line.idfmId, line]));
   const zones = new Map<number, { record: StationRecord; line: Line }[]>();
@@ -192,42 +203,81 @@ function buildStations(
     zones.set(record.id_ref_zdc, zone);
   }
 
-  const stations = new Map<string, Station>();
-  for (const [zdc, rows] of zones) {
-    const sourceName = pickName(
-      rows.map(({ record, line }) => ({
-        name: normalizeName(record.nom_gares),
-        rank: MODES.findIndex(({ mode }) => mode === line.mode),
-      })),
-    );
-    // L'identifiant vient du nom d'origine : changer noms.json ne le change pas.
-    const id = slugify(sourceName);
-    const other = stations.get(id);
-    if (other) {
-      throw new Error(`Deux zones (${other.zdc} et ${zdc}) donnent l'identifiant « ${id} ».`);
+  // Le nom de chaque zone ; homonymes.json départage deux gares lointaines au même nom.
+  const named = [...zones].map(([zdc, rows]) => {
+    const sourceName =
+      homonyms[String(zdc)] ??
+      pickName(
+        rows.map(({ record, line }) => ({
+          name: normalizeName(record.nom_gares),
+          rank: MODES.findIndex(({ mode }) => mode === line.mode),
+        })),
+      );
+    return { zdc, rows, sourceName, id: slugify(sourceName) };
+  });
+
+  // Deux zones au même nom, à moins de 500 m l'une de l'autre, forment une seule station
+  // (Aéroport d'Orly : ligne 14 et T7). Plus loin, ce sont deux gares : il faut homonymes.json.
+  const groups = new Map<string, typeof named>();
+  for (const zone of named) groups.set(zone.id, [...(groups.get(zone.id) ?? []), zone]);
+
+  const stations: Station[] = [];
+  for (const [id, group] of groups) {
+    const rows = group.flatMap((zone) => zone.rows);
+    // La position vient des quais du premier mode (le métro, s'il y passe) : ajouter le RER
+    // et le tram ne déplace aucune station du métro.
+    const modeRank = ({ line }: (typeof rows)[number]) =>
+      MODES.findIndex(({ mode }) => mode === line.mode);
+    const firstRank = Math.min(...rows.map(modeRank));
+    const points = rows
+      .filter((row) => modeRank(row) === firstRank)
+      .map(({ record }) => record.geo_point_2d);
+    const centers = group.map(({ rows: zoneRows }) => ({
+      lat: average(zoneRows.map(({ record }) => record.geo_point_2d.lat)),
+      lon: average(zoneRows.map(({ record }) => record.geo_point_2d.lon)),
+    }));
+    if (centers.some((a) => centers.some((b) => distanceMeters(a, b) > MERGE_DISTANCE))) {
+      throw new Error(
+        `Deux zones lointaines (${group.map((z) => z.zdc).join(' et ')}) donnent ` +
+          `l'identifiant « ${id} » : les départager dans homonymes.json.`,
+      );
     }
+    // La zone de référence est celle du premier mode (le métro, s'il y passe).
+    const rank = (zone: (typeof named)[number]) =>
+      Math.min(...zone.rows.map(({ line }) => MODES.findIndex(({ mode }) => mode === line.mode)));
+    const [main, ...others] = group.toSorted((a, b) => rank(a) - rank(b) || a.zdc - b.zdc);
+    for (const other of others) zoneAliases.set(other.zdc, main.zdc);
 
     const stationLines = new Set(rows.map(({ line }) => line));
-    stations.set(id, {
+    stations.push({
       id,
-      name: normalizeName(names[id] ?? sourceName),
+      name: normalizeName(names[id] ?? main.sourceName),
       aliases: [],
       lineIds: lines.filter((line) => stationLines.has(line)).map((line) => line.id),
       walkLinks: [],
-      lat: average(rows.map(({ record }) => record.geo_point_2d.lat)),
-      lon: average(rows.map(({ record }) => record.geo_point_2d.lon)),
-      zdc,
+      lat: average(points.map((point) => point.lat)),
+      lon: average(points.map((point) => point.lon)),
+      zdc: main.zdc,
     });
   }
 
   for (const id of Object.keys(names)) {
-    if (!stations.has(id)) throw new Error(`noms.json cite une station inconnue : ${id}`);
+    if (!groups.has(id)) throw new Error(`noms.json cite une station inconnue : ${id}`);
   }
-  return [...stations.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+  for (const zdc of Object.keys(homonyms)) {
+    if (!zones.has(Number(zdc))) throw new Error(`homonymes.json cite une zone inconnue : ${zdc}`);
+  }
+  return stations.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
 /** Étape 4 : ordre des stations, terminus et embranchements, d'après les trajets du GTFS. */
-async function orderLines(zip: string, lines: Line[], stations: Station[]): Promise<void> {
+async function orderLines(
+  zip: string,
+  lines: Line[],
+  stations: Station[],
+  zoneAliases: Map<number, number>,
+  warnings: string[],
+): Promise<void> {
   const lineByRoute = new Map(lines.map((line) => [`IDFM:${line.idfmId}`, line]));
   const trips = new Map<string, { line: Line; stops: { rank: number; id: string }[] }>();
   for await (const trip of readTable(zip, 'trips.txt')) {
@@ -242,35 +292,56 @@ async function orderLines(zip: string, lines: Line[], stations: Station[]): Prom
     stopIds.add(time.stop_id);
   }
 
+  // Au RER et au tram, un arrêt sans station, ou d'une autre ligne, vient d'un trajet dévié
+  // (des RER E passent par Vaires – Torcy) : ce trajet est écarté, avec un avertissement.
+  // Au métro, c'est une erreur : une station manque peut-être aux données.
   const stationByStop = new Map<string, string>();
-  const unmatched: string[] = [];
+  const unmatched = new Map<string, string>();
   for await (const row of readTable(zip, 'stops.txt')) {
     if (!stopIds.has(row.stop_id)) continue;
     const stop = row as unknown as Stop;
-    const station = findStation(stop, stations);
+    const station = findStation(stop, stations, zoneAliases);
     if (station) stationByStop.set(stop.stop_id, station.id);
-    else unmatched.push(`${stop.stop_id} « ${stop.stop_name} »`);
-  }
-  if (unmatched.length > 0) {
-    throw new Error(`Arrêts du GTFS sans station : ${unmatched.join(', ')}`);
+    else unmatched.set(stop.stop_id, normalizeName(stop.stop_name));
   }
 
   const sequences = new Map<Line, string[][]>(lines.map((line) => [line, []]));
+  const dropped = new Map<Line, { count: number; stops: Set<string> }>();
   for (const { line, stops } of trips.values()) {
-    const sequence = stops
-      .sort((a, b) => a.rank - b.rank)
-      .map(({ id }) => {
-        const station = stationByStop.get(id);
-        if (!station) throw new Error(`Arrêt absent de stops.txt : ${id}`);
-        return station;
-      });
-    sequences.get(line)?.push(sequence);
+    const own = new Set(line.stationIds);
+    const sorted = stops.sort((a, b) => a.rank - b.rank);
+    const strange = sorted.filter(({ id }) => !own.has(stationByStop.get(id) ?? ''));
+    if (strange.length > 0) {
+      if (line.mode === 'metro') {
+        const names = strange.map(
+          ({ id }) => `${id} « ${unmatched.get(id) ?? stationByStop.get(id)} »`,
+        );
+        throw new Error(
+          `Ligne ${line.label} : arrêts du GTFS hors de la ligne : ${names.join(', ')}`,
+        );
+      }
+      const entry = dropped.get(line) ?? { count: 0, stops: new Set() };
+      entry.count++;
+      for (const { id } of strange)
+        entry.stops.add(unmatched.get(id) ?? stationByStop.get(id) ?? id);
+      dropped.set(line, entry);
+      continue;
+    }
+    sequences.get(line)?.push(sorted.map(({ id }) => stationByStop.get(id)!));
+  }
+  for (const [line, { count, stops }] of dropped) {
+    warnings.push(
+      `Ligne ${line.label} : ${count} trajet(s) écarté(s), arrêts hors de la ligne : ` +
+        `${[...stops].sort(frenchOrder.compare).join(', ')}.`,
+    );
   }
 
   const stationById = new Map(stations.map((station) => [station.id, station]));
   for (const line of lines) {
-    const { stationIds, terminus, paths, oneWay } = orderLine(sequences.get(line) ?? [], (id) =>
-      stationById.get(id)!,
+    const { stationIds, terminus, paths, oneWay } = orderLine(
+      sequences.get(line) ?? [],
+      (id) => stationById.get(id)!,
+      { express: line.mode === 'rer' },
     );
     // Les trajets doivent desservir exactement les stations de la ligne.
     const expected = new Set(line.stationIds);
@@ -322,12 +393,15 @@ async function main(): Promise<void> {
   const gtfs = await loadGtfs();
 
   const lines = buildLines(referential.records, config, warnings);
-  const stations = buildStations(places.records, lines, overrides.noms);
+  // Zone fusionnée → zone de sa station, pour rattacher les arrêts du GTFS.
+  const zoneAliases = new Map<number, number>();
+  const homonyms = readJson<Record<string, string>>(new URL('homonymes.json', OVERRIDES));
+  const stations = buildStations(places.records, lines, overrides.noms, homonyms, zoneAliases);
   for (const line of lines) {
     line.stationIds = stations.filter((s) => s.lineIds.includes(line.id)).map((s) => s.id);
     if (line.stationIds.length === 0) throw new Error(`Aucune station pour la ligne ${line.id}.`);
   }
-  await orderLines(gtfs.zip, lines, stations);
+  await orderLines(gtfs.zip, lines, stations, zoneAliases, warnings);
   addWalkLinks(stations, overrides.couloirs);
   addAliases(stations, overrides.alias);
   addFormerTerminus(lines, overrides.anciensTerminus);

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import type { Scope } from '../domain/network';
 import { masteredShare, progressRows } from '../domain/mastery';
-import { hasExtendedLines, scopeNetwork, type ScopedNetwork } from '../domain/scope';
+import { scopeNetwork, type ScopedNetwork } from '../domain/scope';
+import { canChooseExtended } from './extendedScope';
 import { displayedStreak, parisDay } from '../domain/streak';
 import type { GameId } from '../games';
 import { useNetwork } from '../state/network';
@@ -39,7 +40,7 @@ export function Home() {
         progress={progress}
         today={parisDay(new Date())}
         scope={scope}
-        extendedAvailable={network ? hasExtendedLines(network) : false}
+        extendedAvailable={network ? canChooseExtended(network) : false}
         onScope={setScope}
         onOpenGame={(game) => setSheet({ game, open: true, opened: (sheet?.opened ?? 0) + 1 })}
         gameLine={(game) => games[game].line}

@@ -50,7 +50,7 @@ Configuration dans `data/overrides/config.json` :
 }
 ```
 
-**Jusqu’à T5.1**, `modes` ne contient que `"metro": "base"` : `network.json` n’a que le métro. T5.1 ajoute `rer` et `tram`, comme ci-dessus.
+Depuis T5.1 (2026-12-14), `network.json` contient le métro, le RER et le tram. Le choix « + RER et tram » reste grisé dans l'appli jusqu'à T5.2, qui adapte les écrans.
 
 - **Base (réglage « Métro »)** : les lignes de métro au statut `active`. Le 2026-12-02, cela donne 1 à 14, 3bis et 7bis.
 - **Étendu (réglage « + RER et tram »)** : on ajoute le RER A à E et les trams T1 à T14.
@@ -114,13 +114,17 @@ interface Station {
    - regrouper les lignes de `emplacement-des-gares-idf` par `id_ref_zdc`, pour les modes retenus ;
    - une zone = une station, avec `lineIds` = ses lignes ;
    - normaliser les noms (NFC, caractères invisibles retirés, apostrophe ’, « - » et « – » espacés écrits « – ») et appliquer `noms.json` ;
-   - si les lignes d’une zone n’écrivent pas le nom pareil, garder le plus fréquent, en lisant d’abord celles du métro (ajouter le RER ne renomme donc aucune station).
+   - si les lignes d’une zone n’écrivent pas le nom pareil, garder le plus fréquent, en lisant d’abord celles du métro (ajouter le RER ne renomme donc aucune station) ;
+   - la position est la moyenne des quais du premier mode présent (métro, puis RER, puis tram) : ajouter le RER et le tram ne déplace aucune station du métro ;
+   - **deux zones au même nom** (même slug) : à moins de 500 m l'une de l'autre, elles forment **une seule station** (Aéroport d'Orly : la 14 et le T7 sont deux zones à 450 m) ; plus loin, ce sont deux gares différentes et le build échoue tant que `homonymes.json` ne leur donne pas des noms distincts (Malesherbes et Saint-Fargeau, gares du RER D homonymes de stations du métro).
 4. **Ordre et embranchements** :
    - **Méthode principale (GTFS)** : pour chaque ligne (route GTFS `IDFM:<id_line>`), extraire les séquences de stations distinctes de tous les trajets.
-     - Rattacher chaque arrêt GTFS à une zone par identifiant si possible (son arrêt parent porte le numéro de la zone, `IDFM:71264`), sinon par nom normalisé et distance inférieure à 300 m. Un arrêt non rattaché fait **échouer** le build.
+     - Rattacher chaque arrêt GTFS à une zone par identifiant si possible (son arrêt parent porte le numéro de la zone, `IDFM:71264`), sinon par nom normalisé et distance inférieure à 300 m.
+     - Au RER et au tram, un trajet qui dessert un arrêt non rattaché, ou une station qui n'est pas de sa ligne, est un trajet **dévié** (travaux : des RER E passent par Vaires – Torcy) : il est écarté, et le rapport le signale dans ses avertissements. Au métro, un tel arrêt fait **échouer** le build. Une station que plus aucun trajet ne dessert fait toujours échouer le build (dernière règle de cette étape).
      - Garder les séquences maximales : une séquence est écartée si ses stations se retrouvent toutes, dans le même ordre, dans une autre (même avec des trous).
-     - Écarter aussi celles qui commencent ou finissent au milieu d’une autre : ce ne sont pas des terminus.
-     - Les terminus sont les extrémités des séquences restantes, et `paths` contient un chemin par paire de terminus reliée. Il faut exactement une séquence par sens, sinon le build échoue.
+     - Écarter aussi celles qui commencent ou finissent au milieu d’une autre : ce ne sont pas des terminus. Exception : si une station n'est plus desservie par aucune séquence gardée, on reprend la plus longue séquence qui la dessert (RER C : la branche par Ablon finit à Juvisy, gare traversée par d'autres trains).
+     - Les terminus sont les extrémités des séquences restantes, et `paths` contient un chemin par paire de terminus reliée. Au métro et au tram, il faut exactement une séquence par sens, sinon le build échoue ; les deux sens donnent un chemin et les tronçons à sens unique.
+     - **RER** (trains directs, réseau maillé) : on remet d'abord dans chaque séquence les gares qu'un train direct saute. Deux arrêts consécutifs d'un trajet sont un « saut » si un autre trajet dessert des gares entre les deux par un chemin au plus 1,5 fois plus long (pas par une autre branche) ; chaque saut est remplacé par le plus court chemin sans saut. Puis un chemin contenu dans un autre (un omnibus qui s'arrête avant le bout) est écarté. Au RER, chaque séquence distincte est un chemin et il n'y a jamais de sens unique. Les terminus ainsi trouvés (8 pour le RER D) sont relus par Paul dans `data/rapport.md`.
      - **Sens de référence** : avec une fourche, les chemins partent du terminus commun (La Courneuve sur la 7). Sinon, de l’ouest vers l’est, ou du nord vers le sud si la ligne est plutôt nord-sud. Les branches sont rangées d’ouest en est, comme les colonnes du plan de ligne.
      - **`oneWay`** : les suites de stations que l’autre sens ne dessert pas, écrites dans l’ordre de passage ; `towards` est le terminus vers lequel on roule.
      - **`stationIds`** : le premier chemin, puis les stations nouvelles des suivants. Dans une boucle, entre deux stations communes, celles du sens de référence viennent avant celles du retour (7bis : … Botzaris, Place des Fêtes, Danube, Pré-Saint-Gervais).
@@ -153,6 +157,23 @@ interface Station {
 | Nation | Lignes 1, 2, 6, 9. Terminus de la 2 et de la 6. |
 | Lignes 4 et 12 | Se croisent à Marcadet – Poissonniers et à Montparnasse – Bienvenüe |
 
+Vérités ajoutées en T5.1 (RER et tram, au 2026-12-14) :
+
+| Vérification | Attendu |
+|---|---|
+| Lignes du périmètre étendu | 20 : RER A à E, T1, T2, T3a, T3b, T4 à T14 |
+| RER A | Terminus : Poissy, Cergy Le Haut, Saint-Germain-en-Laye, Boissy-Saint-Léger, Marne-la-Vallée – Chessy |
+| RER B | Terminus : Aéroport Charles de Gaulle 2 TGV, Mitry – Claye, Robinson, Saint-Rémy-lès-Chevreuse |
+| RER E | Terminus : Nanterre – La Folie, Chelles – Gournay, Tournan. Fourche après Noisy-le-Sec. |
+| RER C | Fourche après Brétigny (Dourdan – La Forêt et Saint-Martin-d'Étampes) |
+| T3a, T3b | Pont du Garigliano ↔ Porte de Vincennes, Porte Dauphine ↔ Porte de Vincennes |
+| T4, T8 | Fourche après Gargan, après Delaunay-Belleville |
+| Nation | Lignes 1, 2, 6, 9 et RER A |
+| Châtelet – Les Halles | RER A, B et D |
+| Gare du Nord | Lignes 4, 5, RER B et D |
+| La Défense | Ligne 1, RER A et E, T2 |
+| Aéroport d'Orly | Ligne 14 et T7 (deux zones réunies) |
+
 Nombre de stations par ligne dans `emplacement-des-gares-idf` (2026-10) : 1 : 25 · 2 : 25 · 3 : 25 · 3bis : 4 · 4 : 29 · 5 : 22 · 6 : 28 · 7 : 38 · 7bis : 8 · 8 : 38 · 9 : 37 · 10 : 23 · 11 : 19 · 12 : 31 · 13 : 32 · 14 : 21.
 
 Ces vérités sont écrites dans `scripts/check-network.ts` : c'est là qu'on les complète.
@@ -161,7 +182,7 @@ Ces vérités sont écrites dans `scripts/check-network.ts` : c'est là qu'on le
 
 - Chaque station a au moins une ligne, et chaque ligne au moins 2 terminus.
 - Pour chaque ligne, l'ensemble des stations ordonnées est **égal** à l'ensemble des stations de cette ligne dans `emplacement-des-gares-idf` : aucune ne manque, aucune n'est en trop. Le build le vérifie sur les sources ; `data:check`, qui n'a que `network.json`, vérifie que `stationIds`, les stations qui citent la ligne et les chemins (plus les stations de `oneWay`, absentes du sens de référence) donnent le même ensemble.
-- Deux stations consécutives d'un chemin sont à moins de 6 km l'une de l'autre. Ça détecte les erreurs d'ordre grossières.
+- Deux stations consécutives d'un chemin sont à moins de 6 km l'une de l'autre (12 km au RER : Creil → Chantilly – Gouvieux fait 8,6 km). Ça détecte les erreurs d'ordre grossières.
 - Les chemins d'une même ligne sont connexes.
 - Aucun nom ne contient de caractère invisible, et tous sont en Unicode NFC.
 - Les slugs sont uniques, et aucun slug présent dans la version précédente (celle du dernier commit, lue avec git) ne disparaît sans entrée dans `slugs.json`.
@@ -180,6 +201,7 @@ Ces vérités sont écrites dans `scripts/check-network.ts` : c'est là qu'on le
 | `couloirs.json` | Paires de stations reliées par un couloir : `[["gare-du-nord", "la-chapelle"], …]` |
 | `anciens-terminus.json` | `{ "M11": [{ "station": "mairie-des-lilas", "jusqua": 2024 }] }` : leurres et anecdotes de Q1 |
 | `slugs.json` | Anciens slugs → nouveaux slugs |
+| `homonymes.json` | `{ "id_ref_zdc": "Nom" }` : nom d'origine (donc slug) d'une gare qui porte le nom d'une autre, loin d'elle. Le département est ajouté entre parenthèses : « Malesherbes (Loiret) ». |
 | `ordre.json` | Seulement si on utilise la méthode de secours |
 
 ### Correspondances et couloirs
@@ -201,6 +223,8 @@ Vérification faite en T1.3 (2026-12-12), avec les correspondances du GTFS entre
 - Saint-Michel Notre-Dame (RER B et C) est dans la même zone que Saint-Michel (ligne 4), et Javel (RER C) dans celle de Javel – André Citroën : il n'y faut pas de couloir.
 - Retenues pour le métro : Gare du Nord ↔ La Chapelle, Havre – Caumartin ↔ Saint-Lazare, Saint-Augustin ↔ Saint-Lazare, Cluny – La Sorbonne ↔ Saint-Michel.
 - Les entrées qui passent par une gare du RER seulement (Châtelet – Les Halles, Auber, Haussmann – Saint-Lazare, Magenta, Stade de France – Saint-Denis, Champ de Mars – Tour Eiffel, Nanterre) attendent T5.1 : leurs stations n'existent pas encore dans le réseau. Toutes sont confirmées par `transfers.txt`, sauf Magenta ↔ La Chapelle, qui passe par Gare du Nord.
+
+Ajoutées en T5.1, toutes confirmées par `transfers.txt` : Châtelet ↔ Châtelet – Les Halles ↔ Les Halles, Opéra ↔ Auber, Auber ↔ Havre – Caumartin, Auber ↔ Haussmann – Saint-Lazare, Haussmann – Saint-Lazare ↔ Havre – Caumartin, Haussmann – Saint-Lazare ↔ Saint-Lazare, Gare du Nord ↔ Magenta, Bir-Hakeim ↔ Champ de Mars, Nanterre – Préfecture ↔ Nanterre – La Folie, Saint-Denis Pleyel ↔ Stade de France – Saint-Denis. Écartées, car elles passent par une autre gare : Opéra ↔ Havre – Caumartin et Auber ↔ Saint-Lazare.
 
 Rappel de la règle de jeu : un couloir rend une ligne **acceptée** mais jamais **exigée** (voir [jeux.md](jeux.md#règle-des-correspondances)).
 

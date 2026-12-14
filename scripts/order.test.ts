@@ -68,11 +68,42 @@ describe('orderLine', () => {
     ]);
   });
 
-  it('refuse deux parcours différents dans le même sens', () => {
+  it('refuse deux parcours différents dans le même sens (métro et tram)', () => {
     expect(() => order([...bothWays('ABCE'), [...'ADE']])).toThrow(/un seul parcours par sens/);
   });
 
-  it('refuse une ligne parcourue dans un seul sens', () => {
+  it('refuse une ligne parcourue dans un seul sens (métro et tram)', () => {
     expect(() => order([[...'ABC']])).toThrow(/un seul parcours par sens/);
+  });
+});
+
+describe('orderLine, trains directs (RER)', () => {
+  const express = (sequences: string[][]) => orderLine(sequences, position, { express: true });
+
+  it('remet les gares sautées par un train direct qui va plus loin', () => {
+    // Le seul train jusqu’à E saute C ; un omnibus dessert A-B-C-D.
+    const line = express([[...'ABDE'], [...'EDBA'], ...bothWays('ABCD')]);
+    expect(line.paths).toEqual([[...'ABCDE']]);
+    expect(line.oneWay).toEqual([]);
+  });
+
+  it('deux parcours entre deux terminus : deux chemins ; un seul sens : un chemin', () => {
+    const line = express([...bothWays('ABCE'), [...'ADE']]);
+    expect(line.paths).toEqual([[...'ABCE'], [...'ADE']]);
+    expect(line.oneWay).toEqual([]);
+    expect(express([[...'CBA']]).paths).toEqual([[...'ABC']]);
+  });
+
+  it('garde une branche qui finit à une gare traversée par d’autres trains', () => {
+    // A-B-C-D, et une branche E-C qui finit à C, au milieu de la ligne.
+    const line = express([...bothWays('ABCD'), [...'EC'], [...'CE']]);
+    expect(line.stationIds.toSorted()).toEqual([...'ABCDE']);
+    expect(line.terminus).toContain('E');
+  });
+
+  it('ne fait pas de détour par une autre branche', () => {
+    // A-B-C-D-E en ligne droite, et un trajet A-X-E par le sud : X reste sur son chemin.
+    const line = express([...bothWays('ABCDE'), [...'AXE'], [...'EXA']]);
+    expect(line.paths).toEqual([[...'ABCDE'], [...'AXE']]);
   });
 });

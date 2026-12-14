@@ -1,5 +1,5 @@
 {
-  "modes": { "metro": "base" },
+  "modes": { "metro": "base", "rer": "etendu", "tram": "etendu" },
   "inclureProchainementActives": false,
   "lignesForcees": [],
   "lignesExclues": []

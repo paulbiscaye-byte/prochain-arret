@@ -2,5 +2,16 @@
   ["gare-du-nord", "la-chapelle"],
   ["havre-caumartin", "saint-lazare"],
   ["saint-augustin", "saint-lazare"],
-  ["cluny-la-sorbonne", "saint-michel"]
+  ["cluny-la-sorbonne", "saint-michel"],
+  ["chatelet", "chatelet-les-halles"],
+  ["chatelet-les-halles", "les-halles"],
+  ["auber", "opera"],
+  ["auber", "havre-caumartin"],
+  ["auber", "haussmann-saint-lazare"],
+  ["haussmann-saint-lazare", "havre-caumartin"],
+  ["haussmann-saint-lazare", "saint-lazare"],
+  ["gare-du-nord", "magenta"],
+  ["bir-hakeim", "champ-de-mars"],
+  ["nanterre-la-folie", "nanterre-prefecture"],
+  ["saint-denis-pleyel", "stade-de-france-saint-denis"]
 ]

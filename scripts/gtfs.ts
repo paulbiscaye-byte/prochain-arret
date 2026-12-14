@@ -75,10 +75,15 @@ function distance(a: { lat: number; lon: number }, b: { lat: number; lon: number
 
 /**
  * La station d'un arrêt GTFS : par sa zone de correspondance (« IDFM:71264 » en parent),
- * sinon par le nom, à moins de 300 m.
+ * sinon par le nom, à moins de 300 m. `zoneAliases` mène une zone fusionnée à sa station.
  */
-export function findStation(stop: Stop, stations: Station[]): Station | undefined {
-  const zone = Number((stop.parent_station || stop.stop_id).split(':').pop());
+export function findStation(
+  stop: Stop,
+  stations: Station[],
+  zoneAliases: Map<number, number> = new Map(),
+): Station | undefined {
+  const own = Number((stop.parent_station || stop.stop_id).split(':').pop());
+  const zone = zoneAliases.get(own) ?? own;
   const byZone = stations.find((station) => station.zdc === zone);
   if (byZone) return byZone;
 

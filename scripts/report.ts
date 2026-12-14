@@ -24,9 +24,17 @@ export function buildReport(network: Network, gzipBytes: number, warnings: strin
     const oneWay = (line.oneWay ?? [])
       .map((part) => `${names(part.stationIds)} (vers ${name.get(part.towards)})`)
       .join(' ; ');
+    // Au RER, les chemins n'ont pas tous un bout commun : la fourche des deux premiers ne dit
+    // rien des autres branches, qu'on lit dans « Ordre des stations ».
+    const branches =
+      line.mode === 'rer'
+        ? `${line.paths.length} chemins, voir plus bas`
+        : fork
+          ? name.get(fork)
+          : '';
     out.push(
       `| ${line.label} | ${line.stationIds.length} | ${names(line.terminus)} | ` +
-        `${fork ? name.get(fork) : ''} | ${oneWay} |`,
+        `${branches} | ${oneWay} |`,
     );
   }
 

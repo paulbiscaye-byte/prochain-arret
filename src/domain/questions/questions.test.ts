@@ -15,8 +15,20 @@ import type { AnswerMode, GenContext, Question, QuestionTypeId, Subject, Verdict
 const RUNS = 1000;
 const base = scopeNetwork(realNetwork, 'base');
 
-/** Le vrai réseau plus trois RER inventés qui passent à Châtelet – Les Halles, reliée à Châtelet par un couloir. */
+/**
+ * Le vrai métro plus trois RER inventés qui passent à Châtelet – Les Halles, reliée à Châtelet
+ * par un couloir. Le vrai RER (T5.1) sera essayé avec l'interface étendue, en T5.2.
+ */
 function withRer(): Network {
+  const metro = realNetwork.lines.filter((line) => line.mode === 'metro');
+  const metroIds = new Set(metro.map((line) => line.id));
+  const metroStations = realNetwork.stations
+    .map((s) => ({
+      ...s,
+      lineIds: s.lineIds.filter((id) => metroIds.has(id)),
+    }))
+    .filter((s) => s.lineIds.length > 0);
+  const metroStationIds = new Set(metroStations.map((s) => s.id));
   const hub = 'chatelet-les-halles';
   const rer = ['A', 'B', 'D'].map((label) => {
     const ends = [`rer-${label}-ouest`, `rer-${label}-est`];
@@ -45,11 +57,11 @@ function withRer(): Network {
   });
   return {
     ...realNetwork,
-    lines: [...realNetwork.lines, ...rer],
+    lines: [...metro, ...rer],
     stations: [
-      ...realNetwork.stations.map((s) =>
-        s.id === 'chatelet' ? { ...s, walkLinks: [...s.walkLinks, hub] } : s,
-      ),
+      ...metroStations
+        .map((s) => ({ ...s, walkLinks: s.walkLinks.filter((id) => metroStationIds.has(id)) }))
+        .map((s) => (s.id === 'chatelet' ? { ...s, walkLinks: [...s.walkLinks, hub] } : s)),
       fake(hub, 'Châtelet – Les Halles', ['RA', 'RB', 'RD'], ['chatelet']),
       ...rer.flatMap((l) => [
         fake(l.terminus[0], `Ouest ${l.label}`, [l.id]),

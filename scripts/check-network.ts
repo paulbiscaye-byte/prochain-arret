@@ -15,14 +15,20 @@ const NETWORK = new URL('public/data/network.json', ROOT);
 
 /** Taille maximale de network.json une fois compressé (gzip). */
 export const MAX_GZIP_BYTES = 60 * 1024;
-/** Distance maximale entre deux stations consécutives d'un chemin. */
-const MAX_STEP_KM = 6;
+/** Distance maximale entre deux stations consécutives d'un chemin : le RER va plus loin. */
+const MAX_STEP_KM: Record<Line['mode'], number> = { metro: 6, tram: 6, rer: 12 };
 
 // --- Vérités sur le réseau (métro, au 2026-12-02 ; tableau de donnees.md) ---
 
 const BASE_LINES = [
   'M1', 'M2', 'M3', 'M3bis', 'M4', 'M5', 'M6', 'M7',
   'M7bis', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14',
+]; // prettier-ignore
+
+/** Lignes ajoutées par « + RER et tram » (au 2026-12-14). */
+const EXTENDED_LINES = [
+  'RA', 'RB', 'RC', 'RD', 'RE', 'T1', 'T2', 'T3a', 'T3b', 'T4', 'T5', 'T6', 'T7',
+  'T8', 'T9', 'T10', 'T11', 'T12', 'T13', 'T14',
 ]; // prettier-ignore
 
 /** Nombre de stations par ligne dans `emplacement-des-gares-idf` (2026-10). */
@@ -38,20 +44,42 @@ const TERMINUS: Record<string, string[]> = {
   M11: ['chatelet', 'rosny-bois-perrier'],
   M13: ['chatillon-montrouge', 'saint-denis-universite', 'les-courtilles'],
   M14: ['saint-denis-pleyel', 'aeroport-d-orly'],
+  RA: [
+    'poissy', 'cergy-le-haut', 'saint-germain-en-laye', 'boissy-saint-leger',
+    'marne-la-vallee-chessy',
+  ], // prettier-ignore
+  RB: ['aeroport-charles-de-gaulle-2-tgv', 'mitry-claye', 'robinson', 'saint-remy-les-chevreuse'],
+  RE: ['nanterre-la-folie', 'chelles-gournay', 'tournan'],
+  T3a: ['pont-du-garigliano', 'porte-de-vincennes'],
+  T3b: ['porte-dauphine', 'porte-de-vincennes'],
 };
 
 /** Terminus d'une ligne qui ne sont pas tous connus ici. */
 const SOME_TERMINUS: Record<string, string[]> = { M2: ['nation'], M6: ['nation'] };
 
-/** Lignes avec une fourche, et la dernière station commune aux deux branches. */
-const FORKS: Record<string, string> = { M7: 'maison-blanche', M13: 'la-fourche' };
+/**
+ * Lignes avec une fourche, et la dernière station commune à leurs deux premiers chemins.
+ * Vérifié pour toutes les lignes du métro et du tram ; pour le RER, seulement celles citées.
+ */
+const FORKS: Record<string, string> = {
+  M7: 'maison-blanche',
+  M13: 'la-fourche',
+  RC: 'bretigny',
+  RE: 'noisy-le-sec',
+  T4: 'gargan',
+  T8: 'delaunay-belleville',
+};
 
 const STATION_LINES: Record<string, string[]> = {
   chatelet: ['M1', 'M4', 'M7', 'M11', 'M14'],
   republique: ['M3', 'M5', 'M8', 'M9', 'M11'],
   'montparnasse-bienvenue': ['M4', 'M6', 'M12', 'M13'],
   'saint-lazare': ['M3', 'M12', 'M13', 'M14'],
-  nation: ['M1', 'M2', 'M6', 'M9'],
+  nation: ['M1', 'M2', 'M6', 'M9', 'RA'],
+  'chatelet-les-halles': ['RA', 'RB', 'RD'],
+  'gare-du-nord': ['M4', 'M5', 'RB', 'RD'],
+  'la-defense': ['M1', 'RA', 'RE', 'T2'],
+  'aeroport-d-orly': ['M14', 'T7'],
 };
 
 const CROSSINGS: { lines: [string, string]; stations: string[] }[] = [
@@ -193,13 +221,14 @@ export function checkNetwork(
       fail(`${line.id} : les terminus (${list(line.terminus)}) ne sont pas les bouts des chemins.`);
     }
 
-    // Deux stations consécutives à moins de 6 km (chemins et retours des boucles).
+    // Deux stations consécutives à moins de 6 km, 12 en RER (chemins et retours des boucles).
     for (const path of [...line.paths, ...(line.oneWay ?? []).map((part) => part.stationIds)]) {
       for (let i = 1; i < path.length; i++) {
         const [a, b] = [stationById.get(path[i - 1]), stationById.get(path[i])];
         if (!a || !b) continue;
         const km = distanceKm(a, b);
-        if (km >= MAX_STEP_KM) fail(`${line.id} : ${a.id} → ${b.id} fait ${km.toFixed(1)} km.`);
+        if (km >= MAX_STEP_KM[line.mode])
+          fail(`${line.id} : ${a.id} → ${b.id} fait ${km.toFixed(1)} km.`);
       }
     }
 
@@ -339,7 +368,10 @@ export function checkNetwork(
     for (const id of expected)
       if (!actual.includes(id)) fail(`${lineId} : ${id} devrait être un terminus.`);
   }
+  const extended = network.lines.filter((line) => line.scope === 'etendu').map((line) => line.id);
+  if (!sameSet(extended, EXTENDED_LINES)) fail(`Lignes étendues : ${list(extended)}.`);
   for (const line of network.lines) {
+    if (line.mode === 'rer' && !FORKS[line.id]) continue;
     const fork = forkStation(line);
     if (fork !== FORKS[line.id]) fail(`${line.id} : fourche après ${fork ?? 'aucune station'}.`);
   }
